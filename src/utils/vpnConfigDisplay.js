@@ -1,7 +1,8 @@
 import { transliterate } from './transliterate'
+import { isCyrillicLocale } from '@/i18n'
 
 /**
- * Подпись VPN из vpn_sistems_config.json: для ru — как в файле;
+ * Подпись VPN из vpn_sistems_config.json: для кириллических локалей (ru, ky) — как в файле;
  * для остальных локалей кириллица транслитерируется, латиница без изменений.
  */
 export function displayVpnNameFromConfig(configKey, vpnNameMap, locale) {
@@ -9,7 +10,7 @@ export function displayVpnNameFromConfig(configKey, vpnNameMap, locale) {
   if (!raw || typeof raw !== 'string') {
     return configKey
   }
-  if (locale === 'ru') {
+  if (isCyrillicLocale(locale)) {
     return raw
   }
   return transliterate(raw)

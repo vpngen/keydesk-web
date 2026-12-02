@@ -144,9 +144,26 @@ $icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/s
 		}
 	}
 
-	.header__lang,
 	.vip-banner {
 		display: none;
+	}
+
+	// Language switch RU | EN | KG (the skin declares its languages in themes.js).
+	.header--inset .header__lang {
+		margin-left: responsive.vc(16);
+		gap: responsive.vc(8);
+	}
+
+	.header--inset .header__lang-btn,
+	.header--inset .header__lang-separator {
+		font-weight: 700;
+		font-size: responsive.vc(14);
+		color: kg.$kg-text-muted;
+	}
+
+	.header--inset .header__lang-btn:hover,
+	.header--inset .header__lang-btn--active {
+		color: kg.$kg-blue;
 	}
 
 	.header__vip {
@@ -268,6 +285,10 @@ $icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/s
 			left: responsive.vc(14);
 			top: 50%;
 			z-index: 1;
+
+			// The base rule draws its loupe as a mask over currentcolor; left in
+			// place, that mask clipped this icon to a crescent (Nataliia, 25.11).
+			mask: none;
 			width: responsive.vc(18);
 			height: responsive.vc(18);
 			background: $icon-search center / contain no-repeat;
@@ -428,7 +449,7 @@ $icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/s
 		overflow-wrap: anywhere;
 		min-width: 0;
 		font-weight: 800;
-		font-size: responsive.vc(20);
+		font-size: calc(var(--kg-name-size, 20) * var(--width-multiplier));
 		line-height: 1.05;
 		text-decoration: none;
 		text-transform: uppercase;
@@ -469,7 +490,7 @@ $icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/s
 
 		.kg-card__name-line2 {
 			margin-top: responsive.vc(4);
-			font-size: responsive.vc(18);
+			font-size: calc(min(var(--kg-name-size, 18), 18) * var(--width-multiplier));
 			line-height: 1;
 			text-align: center;
 			color: kg.$kg-gold;
@@ -1314,6 +1335,16 @@ $icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/s
 	// proportions are kept and the grids collapse.
 	// ------------------------------------------------------------------
 	@include breakpoint.tablet {
+		// The right wordmark and the language switch do not both fit beside the
+		// lockup at 835 px; the wordmark gives way, the switch stays.
+		.header__brand-logo {
+			display: none;
+		}
+
+		.header__right {
+			right: responsive.vc(40);
+		}
+
 		.profile {
 			padding-right: responsive.vc(40);
 			padding-left: responsive.vc(40);
@@ -1384,12 +1415,23 @@ $icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/s
 		}
 
 		.header__right {
-			right: responsive.vc(16);
+			right: responsive.vc(12);
 			padding-top: 0;
 		}
 
 		.header__brand-logo {
 			display: none;
+		}
+
+		// RU | EN | KG next to the bell, compact enough for the 38 % the band leaves.
+		.header--inset .header__lang {
+			margin-left: responsive.vc(8);
+			gap: responsive.vc(4);
+		}
+
+		.header--inset .header__lang-btn,
+		.header--inset .header__lang-separator {
+			font-size: responsive.vc(12);
 		}
 
 		.profile {

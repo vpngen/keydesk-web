@@ -6,7 +6,8 @@
     },
     "lang": {
       "ru": "RU",
-      "en": "EN"
+      "en": "EN",
+      "ky": "KG"
     },
     "profile": {
       "hello": "Hi, ",
@@ -333,6 +334,7 @@
       "vipF1": "MAXIMUM SPEED",
       "vipF2": "UNLIMITED TRAFFIC",
       "vipF3": "VERY LUXURY",
+      "vipPrice": "€4",
       "choose": "Choose"
     },
     "dialogUser": {
@@ -342,6 +344,18 @@
       "torrentTitle": "You downloaded too many torrent files.",
       "accessRestored": "Access will be restored in:",
       "ok": "OK"
+    },
+    "dialogConstruction": {
+      "title": "We are doing maintenance",
+      "expected": "Expected to finish by:",
+      "calm": "Don't worry, everything is most likely under control."
+    },
+    "popupError": {
+      "title": "Looks like something went wrong",
+      "retry": "Try reloading the page and repeating what you were doing.",
+      "contactBefore": "If it still does not work, contact us here:",
+      "contactLink": "VPN Generator Support",
+      "contactAfter": "and tell us in detail what happened. We will help:)"
     }
   }
 }

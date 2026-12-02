@@ -6,16 +6,16 @@
         <SvgIcon name="icon-construction"/>
       </div>
       <div class="popup__title qr-title">
-        У нас технические работы
+        {{ t('cabinet.dialogConstruction.title') }}
       </div>
       <div class="popup__subtitle popup__subtitle--minimize-margin">
-        Ожидаемое время их окончания:
+        {{ t('cabinet.dialogConstruction.expected') }}
       </div>
       <div class="popup__title popup__title--time-exp qr-title title-regular ">
         {{ till }}
       </div>
       <div class="popup__subtitle popup__subtitle--minimize-margin">
-        Так что не беспокойся, скорее всего все под контролем.
+        {{ t('cabinet.dialogConstruction.calm') }}
       </div>
       <div class="popup__title qr-title">
         {{ message }}
@@ -26,6 +26,9 @@
 
 <script setup>
 import SvgIcon from '@/components/SvgIcon.vue';
+import {useI18n} from 'vue-i18n';
+
+const {t} = useI18n();
 
 defineProps({
   till: {

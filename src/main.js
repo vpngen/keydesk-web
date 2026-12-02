@@ -25,6 +25,6 @@ bootstrap().catch((err) => {
   console.error('[i18n]', err)
   const el = document.getElementById('app')
   if (el) {
-    el.innerHTML = '<p style="padding:1rem;font-family:sans-serif;">Не удалось загрузить файлы переводов. Обновите страницу или проверьте, что доступны /locales/ru.json и /locales/en.json.</p>'
+    el.innerHTML = '<p style="padding:1rem;font-family:sans-serif;">Не удалось загрузить файлы переводов. Обновите страницу или проверьте, что доступны /locales/ru.json, /locales/en.json и /locales/ky.json.</p>'
   }
 })

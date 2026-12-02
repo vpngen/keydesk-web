@@ -2,6 +2,16 @@ import { createI18n } from 'vue-i18n'
 
 const STORAGE_KEY = 'app_locale'
 
+/** Locales shipped as `public/locales/<code>.json`; the first one is the fallback. */
+export const LOCALES = ['ru', 'en', 'ky']
+
+/** Locales whose user and VPN names are shown in Cyrillic (no transliteration). */
+const CYRILLIC_LOCALES = ['ru', 'ky']
+
+export function isCyrillicLocale(locale) {
+  return CYRILLIC_LOCALES.includes(locale)
+}
+
 function browserPreferredLocale() {
   if (typeof navigator === 'undefined') {
     return 'ru'
@@ -17,16 +27,22 @@ function browserPreferredLocale() {
   return 'en'
 }
 
-function getInitialLocale() {
+function savedLocale() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === 'en' || saved === 'ru') {
-      return saved
-    }
+    return LOCALES.includes(saved) ? saved : ''
   } catch {
-    /* ignore */
+    return ''
   }
-  return browserPreferredLocale()
+}
+
+/** True once the brigadier has picked a language with the switch (persisted). */
+export function hasSavedLocale() {
+  return Boolean(savedLocale())
+}
+
+function getInitialLocale() {
+  return savedLocale() || browserPreferredLocale()
 }
 
 /** Базовый путь приложения (Vue CLI `publicPath`) + путь к JSON в `public/locales/`. */
@@ -46,26 +62,25 @@ export function themeLocaleJsonUrl(name, locale) {
  * Файлы можно править на сервере без пересборки фронта.
  */
 export async function setupI18n() {
-  const ruRes = await fetch(localeJsonUrl('ru.json'), { cache: 'no-cache' })
-  const enRes = await fetch(localeJsonUrl('en.json'), { cache: 'no-cache' })
-
-  if (!ruRes.ok) {
-    throw new Error(`Failed to load ru.json: ${ruRes.status}`)
-  }
-  if (!enRes.ok) {
-    throw new Error(`Failed to load en.json: ${enRes.status}`)
-  }
-
-  const [ru, en] = await Promise.all([ruRes.json(), enRes.json()])
+  const responses = await Promise.all(
+    LOCALES.map((code) => fetch(localeJsonUrl(`${code}.json`), { cache: 'no-cache' })),
+  )
+  responses.forEach((res, i) => {
+    if (!res.ok) {
+      throw new Error(`Failed to load ${LOCALES[i]}.json: ${res.status}`)
+    }
+  })
+  const loaded = await Promise.all(responses.map((res) => res.json()))
+  const messages = Object.fromEntries(LOCALES.map((code, i) => [code, loaded[i]]))
 
   return createI18n({
     legacy: false,
     locale: getInitialLocale(),
-    fallbackLocale: 'ru',
-    messages: {
-      ru,
-      en,
-    },
+    fallbackLocale: LOCALES[0],
+    // Partial locales (ky) fall back to ru key by key; keep the console quiet about it.
+    missingWarn: false,
+    fallbackWarn: false,
+    messages,
   })
 }
 

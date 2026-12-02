@@ -7,7 +7,8 @@
  * appearance; anything else leaves them untouched.
  *
  * `chart` feeds ChartLine.vue (every field is optional and falls back to the
- * regular colours), `defaultSort` is the sorting the Figma shows on first open.
+ * regular colours), `defaultSort` is the sorting the Figma shows on first open,
+ * `locales` / `defaultLocale` add the skin's own language to the header switch.
  * The SCSS lives in assets/scss/themes/_<code>.scss, the card markup in
  * components/theme/, and the text overlay in public/locales/themes/<code>.<locale>.json.
  */
@@ -17,6 +18,10 @@ export const COUNTRY_THEMES = {
   kg: {
     className: 'theme-kg',
     defaultSort: 'nameAsc',
+    // Languages offered by the header switch and the one the skin opens in
+    // until the brigadier picks another (Nataliia's Kyrgyz texts, 2026-12-02).
+    locales: ['ru', 'en', 'ky'],
+    defaultLocale: 'ky',
     chart: {
       line: '#7ccbeb',
       lineWidth: 2,
@@ -31,7 +36,7 @@ export const COUNTRY_THEMES = {
   },
 };
 
-export const THEME_LOCALES = ['ru', 'en'];
+export const THEME_LOCALES = ['ru', 'en', 'ky'];
 
 /** Theme name for a country claim, or '' for the default look. */
 export function themeForCountry(country) {
