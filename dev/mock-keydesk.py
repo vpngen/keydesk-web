@@ -26,7 +26,7 @@ def b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
-def make_token(country: str, vip: bool, pro: bool = False) -> str:
+def make_token(country: str, vip: bool, pro: bool = False, pro_state: str = "") -> str:
     header = {"alg": "ES256", "typ": "JWT", "kid": "mock"}
     now = int(time.time())
     payload = {
@@ -41,6 +41,13 @@ def make_token(country: str, vip: bool, pro: bool = False) -> str:
         "vip": vip,
         "pro": pro,
     }
+    # PRO claims of keydesk feature/pro-tier: pro = features on, pro_state the
+    # subscription state, pro_until the end of the period (trial: 14 days).
+    if pro_state:
+        payload["pro_state"] = pro_state
+        payload["pro"] = pro_state in ("trial", "paid")
+        if pro_state != "paid":
+            payload["pro_until"] = (NOW + timedelta(days=14 if pro_state == "trial" else -2)).strftime("%Y-%m-%dT%H:%M:%SZ")
     if vip:
         payload["vip_url"] = f"http://127.0.0.1:{Handler.port}/vip"
     payload["country"] = country or "ru"
@@ -51,8 +58,13 @@ def make_token(country: str, vip: bool, pro: bool = False) -> str:
     ])
 
 
-def user(name, status, hours_ago, person, desc, link, quota=100.0):
+def user(name, status, hours_ago, person, desc, link, quota=100.0, sold=0, label="", note=""):
     return {
+        "ProLabel": label,
+        "ProNote": note,
+        "SoldForCents": sold,
+        "ProConfigs": {"vless": "vless://mock@127.0.0.1:443#" + name, "link": "https://vpn.works/c/mock-" + str(abs(hash(name)) % 100000)},
+        "Blocked": status == "black",
         "UserID": str(uuid.uuid5(uuid.NAMESPACE_URL, name)),
         "UserName": name,
         "Status": status,
@@ -69,12 +81,12 @@ WIKI = "https://ru.wikipedia.org/wiki/"
 USERS = [
     user("тест # 1234", "green", 1, "Чингиз Айтматов", "Писатель.", WIKI + "Айтматов,_Чингиз_Торекулович"),
     user("Хитрый Илбирс", "green", 3, "Снежный барс", "Илбирс - снежный барс.", WIKI + "Ирбис"),
-    user("Быстрый Кулан", "green", 26, "Кулан", "Дикий осёл.", WIKI + "Кулан"),
+    user("Быстрый Кулан", "green", 26, "Кулан", "Дикий осёл.", WIKI + "Кулан", sold=500, label="Сосед, роутер", note="Платит раз в месяц."),
     user("Тихий Беркут", "yellow", 50, "Беркут", "Орёл.", WIKI + "Беркут"),
     user("Смелый Архар", "grey", 800, "Архар", "Горный баран.", WIKI + "Архар"),
     user("Мудрый Улар", "black", None, "Улар", "Горная индейка.", WIKI + "Улары"),
     user("Ловкий Сурок", "red", 5, "Сурок", "Сурок Мензбира.", WIKI + "Сурок_Мензбира", quota=0.0),
-    user("Зоркий Сапсан", "green", 12, "Сапсан", "Сокол.", WIKI + "Сапсан"),
+    user("Зоркий Сапсан", "green", 12, "Сапсан", "Сокол.", WIKI + "Сапсан", sold=700, label="Мастерская"),
     user("Добрый Марал", "green", 7, "Марал", "Благородный олень.", WIKI + "Марал"),
     user("Шустрый Козерог", "yellow", 30, "Козерог", "Сибирский горный козёл.", WIKI + "Сибирский_горный_козёл"),
 ]
@@ -95,17 +107,39 @@ def stats():
     }
 
 
+def analytics():
+    """GET /pro/analytics in the shape of keydesk feature/pro-tier (PRO_STATE_TRIAL.md 6.1)."""
+    paying = [u for u in USERS[1:] if u["SoldForCents"] > 0 and not u["Blocked"]]
+    cents = sum(u["SoldForCents"] for u in paying)
+    month = NOW.replace(day=1)
+    months = []
+    for i in range(5, -1, -1):
+        m = (month.month - i - 1) % 12 + 1
+        y = month.year - ((i + 12 - month.month) // 12 if m > month.month else 0)
+        months.append({"Month": f"{y:04d}-{m:02d}", "Available": i < 3, "Reconstructed": i == 2, "ExpectedCents": cents if i == 0 else max(0, cents - 300 * i)})
+    return {
+        "Period": {"Start": month.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "End": (month + timedelta(days=31)).replace(day=1).strftime("%Y-%m-%dT%H:%M:%S.000Z"), "Index": 1},
+        "Economics": {"ExpectedRevenueCents": cents},
+        "PaidUsers": {"Active": len(paying), "New": 1, "StoppedPaying": 0, "NetGrowth": 1, "AverageSellingCents": cents // len(paying) if paying else 0},
+        "Renewals": {"Status": "final", "Eligible": 2, "Renewed": 2, "RatePct": 100, "ChangePp": 0, "Good": True},
+        "Recommendations": {"NotRenewed": {"Count": 0, "IDs": []}, "InactivePaid": {"Count": 1, "IDs": [USERS[3]["UserID"]]}},
+        "Thresholds": {"InactiveDays": 14, "GoodRenewalPct": 75},
+        "Months": months,
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     country = "ru"
     vip = False
     pro = False
+    pro_state = ""
     port = 8090
 
     def _cors(self):
         origin = self.headers.get("Origin", "*")
         self.send_header("Access-Control-Allow-Origin", origin)
         self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.send_header("Vary", "Origin")
 
     def _json(self, code, body):
@@ -130,22 +164,66 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, stats())
         if path == "/messages":
             return self._json(200, {"messages": [], "total": 0})
+        if path == "/pro/analytics":
+            return self._json(200, analytics())
         return self._json(404, {"message": f"mock: no route for GET {path}"})
+
+    def _body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(n) if n else b""
+        try:
+            return json.loads(raw.decode() or "{}")
+        except ValueError:
+            return {}
+
+    def do_PATCH(self):
+        path = self.path.split("?", 1)[0]
+        parts = path.strip("/").split("/")
+        if len(parts) == 3 and parts[0] == "user":
+            uid, action = parts[1], parts[2]
+            body = self._body()
+            for u in USERS:
+                if u["UserID"] != uid:
+                    continue
+                if action == "pro":
+                    if "Label" in body:
+                        u["ProLabel"] = body["Label"]
+                    if "Note" in body:
+                        u["ProNote"] = body["Note"]
+                    if "SoldForCents" in body:
+                        u["SoldForCents"] = int(body["SoldForCents"])
+                    return self._json(200, u)
+                if action in ("block", "unblock"):
+                    u["Blocked"] = action == "block"
+                    return self._json(200, u)
+            return self._json(404, {"message": "mock: no such user"})
+        return self._json(404, {"message": f"mock: no route for PATCH {path}"})
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
         if path == "/token":
-            return self._json(201, {"Token": make_token(self.country, self.vip, self.pro)})
+            return self._json(201, {"Token": make_token(self.country, self.vip, self.pro, self.pro_state)})
         if path == "/vip":
             return self._json(200, {"data": [{"user_id": "vip-demo-1", "good_content": "http://127.0.0.1:8090/vgc://demo-vip-key"}]})
         if path.startswith("/messages/") and path.endswith("/read"):
             return self._json(200, {})
         if path == "/user":
-            return self._json(501, {"message": "mock: adding keys is not supported"})
+            n = len(USERS)
+            u = user(f"Новый Ключ {n}", "black", None, "", "", "")
+            u["Blocked"] = False
+            u["CreatedAt"] = NOW.isoformat()
+            USERS.append(u)
+            return self._json(201, u)
         return self._json(404, {"message": f"mock: no route for POST {path}"})
 
     def do_DELETE(self):
-        return self._json(501, {"message": "mock: deleting keys is not supported"})
+        path = self.path.split("?", 1)[0]
+        parts = path.strip("/").split("/")
+        if len(parts) == 2 and parts[0] == "user":
+            before = len(USERS)
+            USERS[:] = [u for u in USERS if u["UserID"] != parts[1]]
+            return self._json(204 if len(USERS) < before else 404, {})
+        return self._json(404, {"message": f"mock: no route for DELETE {path}"})
 
     def log_message(self, fmt, *args):
         print(f"{self.command} {self.path} -> {args[1] if len(args) > 1 else ''}", flush=True)
@@ -156,12 +234,15 @@ def main():
     parser.add_argument("--country", default="ru", help="value of the `country` claim: ru (default look) or kg")
     parser.add_argument("--vip", action="store_true", help="issue a VIP token")
     parser.add_argument("--pro", action="store_true", help="issue a PRO token (country must still win)")
+    parser.add_argument("--pro-state", default="", choices=["", "trial", "paid", "expired", "cancelled"],
+                        help="PRO claims of keydesk feature/pro-tier: pro_state (+ pro_until); trial/paid also set pro=true")
     parser.add_argument("--port", type=int, default=8090)
     args = parser.parse_args()
 
     Handler.country = args.country
     Handler.vip = args.vip
     Handler.pro = args.pro
+    Handler.pro_state = args.pro_state
     Handler.port = args.port
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"mock keydesk on http://127.0.0.1:{args.port} country={args.country!r} vip={args.vip}", flush=True)

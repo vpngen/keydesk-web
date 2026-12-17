@@ -26,10 +26,6 @@
       <button class="pro-key-menu__item" role="menuitem" type="button" @click="emit('sold')">
         {{ hasSold ? t('pro.menu.sold') : t('pro.menu.setSold') }}
       </button>
-      <div v-if="variant === 'card'" class="pro-key-menu__section pro-key-menu__section--bordered">{{ t('pro.menu.sectionTerm') }}</div>
-      <button v-if="canUpgrade" class="pro-key-menu__item" role="menuitem" type="button" @click="emit('upgrade')">
-        {{ isFree ? t('pro.menu.upgradeToPro') : t('pro.menu.changeTariff') }}
-      </button>
       <div v-if="variant === 'card'" class="pro-key-menu__section pro-key-menu__section--bordered">{{ t('pro.menu.sectionDanger') }}</div>
       <button class="pro-key-menu__item pro-key-menu__item--danger" role="menuitem" type="button" @click="emit('deactivate')">
         {{ t('pro.menu.deactivate') }}
@@ -54,16 +50,10 @@ const props = defineProps({
   hasName: {type: Boolean},
   hasNote: {type: Boolean},
   hasSold: {type: Boolean},
-  isFree: {type: Boolean},
   // Подпись пункта копирования по выбранному формату/протоколу (карточка).
   copyLabel: {
     type: String,
     default: '',
-  },
-  // Выше Pro Unlim тарифа нет - пункт «сменить тариф» ему не показываем.
-  canUpgrade: {
-    type: Boolean,
-    default: true,
   },
   // Кнопка-якорь (HTMLElement): меню рисуется фиксированно рядом с ней и
   // раскрывается вверх, если снизу не хватает места.
@@ -74,7 +64,7 @@ const props = defineProps({
 });
 
 // close получает причину: 'escape' - вернуть фокус на кнопку.
-const emit = defineEmits(['copy', 'rename', 'note', 'sold', 'upgrade', 'deactivate', 'delete', 'close']);
+const emit = defineEmits(['copy', 'rename', 'note', 'sold', 'deactivate', 'delete', 'close']);
 
 const {t} = useI18n();
 

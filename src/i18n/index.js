@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import { demoMessages } from '@/demo'
 
 const STORAGE_KEY = 'app_locale'
 
@@ -17,7 +18,7 @@ function browserPreferredLocale() {
   return 'en'
 }
 
-function getInitialLocale() {
+function getInitialLocale(preferred) {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved === 'en' || saved === 'ru') {
@@ -26,7 +27,7 @@ function getInitialLocale() {
   } catch {
     /* ignore */
   }
-  return browserPreferredLocale()
+  return preferred || browserPreferredLocale()
 }
 
 /**
@@ -66,6 +67,13 @@ export function themeLocaleJsonUrl(name, locale) {
  * Файлы можно править на сервере без пересборки фронта.
  */
 export async function setupI18n() {
+  // Демо-файл открывают с диска, fetch там недоступен: переводы вшиты при сборке.
+  // Демо-файл всегда открывается по-русски, язык браузера не учитывается.
+  const demoLocales = demoMessages()
+  if (demoLocales) {
+    return makeI18n(demoLocales, 'ru')
+  }
+
   const ruRes = await fetch(localeJsonUrl('ru.json'), { cache: 'no-cache' })
   const enRes = await fetch(localeJsonUrl('en.json'), { cache: 'no-cache' })
 
@@ -78,17 +86,18 @@ export async function setupI18n() {
 
   const [ru, en] = await Promise.all([ruRes.json(), enRes.json()])
 
+  return makeI18n({ ru, en })
+}
+
+function makeI18n(messages, preferred) {
   return createI18n({
     legacy: false,
-    locale: getInitialLocale(),
+    locale: getInitialLocale(preferred),
     fallbackLocale: 'ru',
     pluralRules: {
       ru: slavicPluralRule,
     },
-    messages: {
-      ru,
-      en,
-    },
+    messages,
   })
 }
 

@@ -33,9 +33,9 @@
 <script setup>
 import {computed} from 'vue';
 import {useI18n} from 'vue-i18n';
+import {SUPPORT_BOT_URL} from '@/assets/constants/proConstants';
 
 const SUPPORT_BOT = '@vpngen_support';
-const SUPPORT_BOT_URL = 'https://t.me/vpngen_support';
 const SUPPORT_MAIL = 'vpngenerator@vpn.support';
 
 const {t} = useI18n();

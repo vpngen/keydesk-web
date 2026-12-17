@@ -22,10 +22,6 @@
 import {computed} from 'vue';
 import {useI18n} from 'vue-i18n';
 import ProDialog from '@/components/pro/dialogs/ProDialog.vue';
-import {storeToRefs} from 'pinia';
-import {useProBillingStore} from '@/store/proBilling';
-import {tierPrice} from '@/utils/proKeys';
-import {money} from '@/utils/proFormat';
 
 const props = defineProps({
   keyItem: {
@@ -36,33 +32,20 @@ const props = defineProps({
     type: String,
     required: true,
   },
-  forecastSum: {
-    type: Number,
-    required: true,
-  },
 });
 
 const emit = defineEmits(['close', 'confirm']);
 
 const {t} = useI18n();
-const {estimate} = storeToRefs(useProBillingStore());
 
 const displayName = computed(() => props.keyItem.name || props.keyItem.user);
-const tierName = computed(() => t(`pro.tiers.${props.keyItem.tier}.name`));
 
 // Имя ключа уже в заголовке блока - в тексте его не повторяем.
 const text = computed(() => (props.kind === 'del'
   ? t('pro.dialogs.confirm.deleteText')
   : t('pro.dialogs.confirm.deactivateText')));
 
-const note = computed(() => {
-  if (props.kind === 'del') return t('pro.dialogs.confirm.deleteNote');
-  if (props.keyItem.tier === 'free') return t('pro.dialogs.confirm.freeNote');
-  // Предварительный расчёт с бэкенда (по дням), в моке - прогноз по ключам.
-  const from = estimate.value ? estimate.value.sum : props.forecastSum;
-  return t('pro.dialogs.confirm.paidNote', {
-    from: money(from),
-    to: money(Math.max(0, from - tierPrice(props.keyItem.tier))),
-  });
-});
+const note = computed(() => (props.kind === 'del'
+  ? t('pro.dialogs.confirm.deleteNote')
+  : t('pro.dialogs.confirm.offNote')));
 </script>

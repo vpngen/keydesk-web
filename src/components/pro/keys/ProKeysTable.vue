@@ -6,10 +6,10 @@
         <button class="pro-key-table__head-cell pro-key-table__head-cell--sortable pro-key-table__head-cell--name" type="button" @click="setSort('name')">
           {{ t('pro.table.colName') }} {{ arrow('name') }}
         </button>
-        <div class="pro-key-table__head-cell">{{ t('pro.table.colTariff') }}</div>
+        <div class="pro-key-table__head-cell">{{ t('pro.table.colKind') }}</div>
         <div class="pro-key-table__head-cell">{{ t('pro.table.colStatus') }}</div>
-        <button class="pro-key-table__head-cell pro-key-table__head-cell--sortable" type="button" @click="setSort('until')">
-          {{ t('pro.table.colUntil') }} {{ arrow('until') }}
+        <button class="pro-key-table__head-cell pro-key-table__head-cell--sortable" type="button" @click="setSort('created')">
+          {{ t('pro.table.colIssued') }} {{ arrow('created') }}
         </button>
         <button class="pro-key-table__head-cell pro-key-table__head-cell--sortable" type="button" @click="setSort('last')">
           {{ t('pro.table.colLast') }} {{ arrow('last') }}
@@ -17,9 +17,8 @@
         <button class="pro-key-table__head-cell pro-key-table__head-cell--sortable pro-key-table__head-cell--right" type="button" @click="setSort('traffic')">
           {{ t('pro.table.colTraffic') }} {{ arrow('traffic') }}
         </button>
-        <div class="pro-key-table__head-cell pro-key-table__head-cell--right">{{ t('pro.table.colSold') }}</div>
-        <button class="pro-key-table__head-cell pro-key-table__head-cell--sortable pro-key-table__head-cell--right" type="button" @click="setSort('profit')">
-          {{ t('pro.table.colProfit') }} {{ arrow('profit') }}
+        <button class="pro-key-table__head-cell pro-key-table__head-cell--sortable pro-key-table__head-cell--right" type="button" @click="setSort('sold')">
+          {{ t('pro.table.colSold') }} {{ arrow('sold') }}
         </button>
         <div class="pro-key-table__head-cell pro-key-table__head-cell--center pro-key-table__head-cell--actions">{{ t('pro.table.colActions') }}</div>
       </div>
@@ -35,7 +34,6 @@
           @open-name="(k) => emit('open-name', k)"
         @open-note="(k) => emit('open-note', k)"
         @open-sold="(k) => emit('open-sold', k)"
-        @open-upgrade="(k) => emit('open-upgrade', k)"
         @toggle-expand="toggleExpand"
         @toggle-menu="(id) => emit('toggle-menu', id)"
       />
@@ -68,8 +66,7 @@ const props = defineProps({
 
 const emit = defineEmits([
   'copy', 'restore', 'toggle-menu',
-  'open-sold', 'open-name', 'open-note',
-  'open-upgrade', 'open-confirm', 'open-pay',
+  'open-sold', 'open-name', 'open-note', 'open-confirm',
 ]);
 
 const {t} = useI18n();
@@ -87,7 +84,7 @@ const countsLine = computed(() => t('pro.table.found', {
 }));
 
 // Стрелка показывает реальное направление сортировки (см. filteredKeys в ProKeys).
-const DIRECTION = {until: '↑', last: '↓', name: '↑', traffic: '↓', profit: '↓', created: '↓'};
+const DIRECTION = {created: '↓', last: '↓', name: '↑', traffic: '↓', sold: '↓'};
 const arrow = (sort) => (selectedSort.value === sort ? DIRECTION[sort] || '↓' : '↕');
 
 const setSort = (sort) => {

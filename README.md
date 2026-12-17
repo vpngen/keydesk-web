@@ -37,5 +37,14 @@ npm run dev
 npm run build
 ```
 
+### Demo build: one HTML file without a backend
+```
+node dev/build-demo.mjs
+```
+Writes `dist-demo/keydesk-demo.html`: open it from disk (file://), no server needed.
+The backend lives in the browser (`src/demo/`), the panel at the bottom right switches
+PRO / regular / VIP look, resets achievements and mock data. Nothing of `src/demo/`
+reaches the regular build; it is compiled in only with `--mode demo`.
+
 ### Customize configuration
 See [Configuration Reference](https://cli.vuejs.org/config/).

@@ -3,7 +3,7 @@
     :has-cancel="false"
     :max-width="520"
     :primary-label="t('pro.achievements.button')"
-    :title="t('pro.achievements.label')"
+    hide-head
     @close="emit('close')"
     @primary="emit('close')"
   >

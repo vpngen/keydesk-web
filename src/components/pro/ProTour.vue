@@ -71,9 +71,9 @@ import {useI18n} from 'vue-i18n';
 
 const emit = defineEmits(['close']);
 
-const TOTAL_STEPS = 7;
-// Карточки тарифов только на шаге 2: правила оплаты (шаг 5) теперь текстом.
-const CARD_STEPS = {2: 3};
+const TOTAL_STEPS = 6;
+// Карточек тарифов больше нет: у ключей нет тарифов, метка - Free или платный.
+const CARD_STEPS = {};
 // Отступ окна от шапки (и от края экрана, когда шапка уже проскроллена).
 const TOP_GAP = 24;
 
@@ -83,9 +83,8 @@ const STEPS = {
   2: {path: '/', target: '.pro-key-card__tariff, .pro-key-table__tariff'},
   3: {path: '/', target: '[data-tour="view-toggle"]'},
   4: {path: '/', target: '[data-tour="new-key"]'},
-  5: {path: '/invoices', target: '[data-tour="invoices-state"], .pro-invoices__grid'},
-  6: {path: '/analytics', target: '.pro-advice-card, [data-tour="advice"]'},
-  7: {path: '/', target: '[data-tour="nav-tour"]'},
+  5: {path: '/analytics', target: '.pro-advice-card, [data-tour="advice"]'},
+  6: {path: '/', target: '[data-tour="nav-tour"]'},
 };
 
 const {t, tm} = useI18n();

@@ -27,16 +27,6 @@
       <!-- Введённое остаётся в поле, ошибка видна, сохранить нельзя. -->
       <div v-if="isNegative" class="pro-dialog__danger">{{ t('pro.dialogs.sold.negative') }}</div>
       <div v-else-if="isInvalid" class="pro-dialog__danger">{{ t('pro.dialogs.sold.invalid') }}</div>
-      <div class="pro-dialog__calc">
-        <div class="pro-dialog__calc-line">
-          <div>{{ t('pro.dialogs.sold.cost') }}</div>
-          <div class="pro-dialog__calc-value">{{ costText }}</div>
-        </div>
-        <div class="pro-dialog__calc-total">
-          <div class="pro-dialog__calc-total-label">{{ t('pro.dialogs.sold.profit') }}</div>
-          <div :class="`pro-dialog__calc-profit--${profitTone}`" class="pro-dialog__calc-profit">{{ profitText }}</div>
-        </div>
-      </div>
       <div class="pro-dialog__foot-note">{{ t('pro.dialogs.sold.foot') }}</div>
     </div>
   </ProDialog>
@@ -47,8 +37,6 @@ import {computed, ref} from 'vue';
 import {useI18n} from 'vue-i18n';
 import ProDialog from '@/components/pro/dialogs/ProDialog.vue';
 import {PRO_LIMITS} from '@/assets/constants/proConstants';
-import {tierPrice} from '@/utils/proKeys';
-import {money} from '@/utils/proFormat';
 
 const props = defineProps({
   keyItem: {
@@ -73,26 +61,9 @@ const parsed = computed(() => {
 const isInvalid = computed(() => parsed.value !== null && Number.isNaN(parsed.value));
 const isNegative = computed(() => parsed.value !== null && !isInvalid.value && parsed.value < 0);
 const soldNum = computed(() => (parsed.value === null || isInvalid.value || isNegative.value ? 0 : parsed.value));
-const cost = computed(() => tierPrice(props.keyItem.tier));
 
 const onSave = () => {
   if (isNegative.value || isInvalid.value) return;
   emit('save', soldNum.value);
 };
-
-const costText = computed(() => (props.keyItem.tier === 'free'
-  ? `${t('pro.tiers.free.name')} · ${money(0)}`
-  : `${money(cost.value)} ${t('pro.dialogs.review.perMonth')}`));
-
-const profitText = computed(() => {
-  const profit = soldNum.value - cost.value;
-  return `${profit > 0 ? '+' : ''}${money(profit)}`;
-});
-
-const profitTone = computed(() => {
-  const profit = soldNum.value - cost.value;
-  if (profit > 0) return 'pos';
-  if (profit < 0) return 'neg';
-  return 'zero';
-});
 </script>

@@ -1,7 +1,7 @@
 <template>
   <div class="pro-dialog">
     <div :style="{maxWidth: `${maxWidth}px`}" class="pro-dialog__window">
-      <div class="pro-dialog__head">
+      <div v-if="!hideHead" class="pro-dialog__head">
         <div class="pro-dialog__title">{{ title }}</div>
         <button class="pro-dialog__close" type="button" @click="emit('close')">✕</button>
       </div>
@@ -54,7 +54,7 @@ import {useI18n} from 'vue-i18n';
 defineProps({
   title: {
     type: String,
-    required: true,
+    default: '',
   },
   steps: {
     type: Array,
@@ -88,6 +88,8 @@ defineProps({
     default: 640,
   },
   hideFooter: {type: Boolean},
+  // Без шапки (заголовок и крестик): карточки ачивок закрываются только кнопкой.
+  hideHead: {type: Boolean},
 });
 
 const emit = defineEmits(['close', 'back', 'skip', 'primary']);

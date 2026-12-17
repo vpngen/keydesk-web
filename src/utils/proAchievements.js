@@ -3,14 +3,16 @@
  * Спека: Confluence «Ачивки в ключницу / Key Desk achievements» (Наташа, 2026-11-19).
  *
  * Деньги считаются по экономике расчётного цикла из GET /pro/analytics:
- * доход = учтённые цены продажи активных платных ключей, стоимость PRO =
- * подписка (пока 0, фиксированной платы в продукте нет) + стоимость тарифов
- * платных ключей. «Бригада вышла в плюс» имеет смысл только при подписке > 0,
- * иначе совпадает с «PRO окупился» и не показывается.
+ * доход = цены продажи живых платных ключей, стоимость PRO = подписка (её цена
+ * живёт в ministry и на узел не приходит, пока 0; у ключей себестоимости нет).
+ * Денежные ачивки поэтому ждут цену подписки; «бригада вышла в плюс» имеет
+ * смысл только при подписке > 0.
  */
 
-import {PRO_SUBSCRIPTION_PRICE} from '@/assets/constants/proConstants';
-import {isDevOrStageHost} from '@/const/api';
+import {PRO_GROWTH_NOTICE_KEYS, PRO_SUBSCRIPTION_PRICE} from '@/assets/constants/proConstants';
+import {devKnob} from '@/utils/devKnob';
+
+export {devKnob};
 
 export const ACHIEVEMENT_IDS = [
   'pro_start',
@@ -28,13 +30,14 @@ export const REACTION_IDS = ['trend_up', 'trend_down', 'not_paid_off'];
 export const KEY_MILESTONES = {keys_5: 5, keys_10: 10};
 
 /**
- * Дев-ручки (только dev/stage): ?proAch=reset | <id ачивки для превью>,
- * ?proReaction=<id реакции>, ?proSubscription=<евро в месяц>.
+ * Уведомление о росте (не ачивка, на полке нет): после PRO_GROWTH_NOTICE_KEYS платных
+ * ключей один раз предлагаем написать в поддержку про более масштабный продукт.
  */
-export function devKnob(name) {
-  if (!isDevOrStageHost) return null;
-  return new URLSearchParams(window.location.search).get(name);
-}
+export const GROWTH_NOTICE_ID = 'growth_100';
+
+// Дев-ручки (только dev/stage, utils/devKnob): ?proAch=reset | all | <id,id,...>
+// (превью карточек по очереди; одноразовая, после срабатывания убирается из
+// адреса), ?proReaction=<id реакции>, ?proSubscription=<евро в месяц>.
 
 /** Цена PRO-подписки за цикл, евро. */
 export function subscriptionPrice() {
@@ -42,9 +45,9 @@ export function subscriptionPrice() {
   return Number.isFinite(override) && override > 0 ? override : PRO_SUBSCRIPTION_PRICE;
 }
 
-/** Выпущенный платный ключ: любой тариф кроме free, независимо от статуса. */
+/** Платный ключ: указана сумма продажи (тарифов у ключей больше нет), независимо от статуса. */
 export function isPaidKey(key) {
-  return key.tier !== 'free';
+  return (key.sold || 0) > 0;
 }
 
 /** Ключ с учтённым доходом («продал за» > 0). */
@@ -56,18 +59,27 @@ export function hasIncome(key) {
 export function economicsOf(analytics, subscription = subscriptionPrice()) {
   const e = analytics?.economics || {};
   const income = e.expectedRevenue || 0;
-  const keyCost = e.forecastKeyCost || 0;
+  const keyCost = 0;
   const cost = subscription + keyCost;
   return {income, keyCost, subscription, cost, profit: income - cost};
 }
 
-/** Денежные ачивки, условия которых выполнены при такой картине. */
+/**
+ * Денежные ачивки, условия которых выполнены при такой картине. Вехи
+ * накопительные: «половина» выполнена всегда, когда доход не меньше половины
+ * текущих расходов, даже если «окупился» наступил тем же шагом (Yusup, 2026-12-04).
+ */
 export function moneyAchievements(econ) {
   const ids = [];
-  if (econ.cost > 0 && econ.income >= econ.cost / 2 && econ.income < econ.cost) ids.push('half_paid_off');
+  if (econ.cost > 0 && econ.income >= econ.cost / 2) ids.push('half_paid_off');
   if (econ.cost > 0 && econ.income >= econ.cost) ids.push('paid_off');
   if (econ.subscription > 0 && econ.profit > 0) ids.push('in_profit');
   return ids;
+}
+
+/** Уведомление о росте, если платных ключей уже не меньше порога. */
+export function growthNotice(keys) {
+  return keys.filter(isPaidKey).length >= PRO_GROWTH_NOTICE_KEYS ? [GROWTH_NOTICE_ID] : [];
 }
 
 /** Ачивки по ключам, условия которых выполнены для такого списка. */

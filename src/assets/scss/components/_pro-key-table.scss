@@ -1,11 +1,11 @@
 @use "../mixins/pro";
 @use "../pro-variables" as v;
 
-$columns: 104px minmax(0, 1fr) 108px 134px 106px 136px 82px 94px 86px 90px;
+$columns: 104px minmax(0, 1fr) 108px 134px 106px 136px 82px 94px 90px;
 
 // На телефоне: узкая колонка «ключ» (только стрелка), короче название и действия,
 // чтобы закреплённые слева/справа колонки оставляли место прокрутке.
-$columns-narrow: 28px 160px 108px 134px 106px 136px 82px 94px 86px 64px;
+$columns-narrow: 28px 160px 108px 134px 106px 136px 82px 94px 64px;
 $key-col: 104px;
 $key-col-narrow: 28px;
 $narrow: 767px;
@@ -214,10 +214,6 @@ $narrow: 767px;
 
 		&--profit-pos {
 			color: v.$pro-color-green;
-		}
-
-		&--profit-neg {
-			color: v.$pro-color-red;
 		}
 
 		&--profit-zero {

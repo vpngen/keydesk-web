@@ -500,7 +500,8 @@
         "atLimit": "Basic at the limit",
         "inactive": "no connection {days}+ days",
         "unpriced": "no selling price"
-      }
+      },
+      "sortSold": "Sort: sale price"
     },
     "card": {
       "unnamed": "unnamed",
@@ -536,7 +537,8 @@
       "bought": "Bought",
       "createdOn": "created {date}",
       "copyLink": "Copy key link",
-      "copyKeyProto": "Copy {proto} key"
+      "copyKeyProto": "Copy {proto} key",
+      "issued": "Issued"
     },
     "menu": {
       "sectionKey": "key",
@@ -570,7 +572,9 @@
       "copy": "Copy",
       "expandHint": "Show the key",
       "found": "Showing {filtered} of {total} keys",
-      "allKeys": "All keys: {total} · Free {free} · Pro {pro}"
+      "allKeys": "Total in the key desk: {total} · Free {free} · paid {pro}",
+      "colKind": "Label",
+      "colIssued": "Issued"
     },
     "empty": {
       "noKeys": {
@@ -586,7 +590,7 @@
       },
       "noPaid": {
         "title": "No paid keys yet",
-        "text": "Any free key can be moved to Pro in a minute - but note the key is reissued, so it has to be added to the VPN client again.",
+        "text": "A key becomes paid when you set its sale price - via the gear on the card.",
         "cta": "Reset filters"
       },
       "filters": {
@@ -657,6 +661,16 @@
           "label": "Forecast profit",
           "text": "Expected revenue minus the cost of your paid keys. Your PRO subscription isn't included.",
           "tip": "Expected revenue minus the cost of your paid keys. Your PRO subscription isn't included."
+        },
+        "paying": {
+          "label": "Paying users",
+          "text": "Live keys with a sale price you set.",
+          "tip": "A key counts as paid when it has a sale price and is not deactivated."
+        },
+        "avgPrice": {
+          "label": "Average sale price",
+          "text": "Average sale price across paid keys.",
+          "tip": "The sum of the sale prices divided by the number of paid keys."
         }
       },
       "disclaimer": "This is a forecast. Add or deactivate a paid key, change a plan or selling price - and the numbers will change too.",
@@ -685,7 +699,8 @@
         "structure": "Paid user breakdown",
         "structureTip": "The average selling price you've set for keys of this type.",
         "avgPrice": "Average selling price: {amount}",
-        "noPrice": "No selling price set"
+        "noPrice": "No selling price set",
+        "avgPriceTitle": "Average sale price"
       },
       "renewals": {
         "title": "Key renewals",
@@ -737,9 +752,9 @@
       },
       "empty": {
         "noPaid": {
-          "title": "It's quiet here for now",
-          "text": "Create your first Basic or Unlim key and we'll start tracking revenue, costs and renewals.",
-          "cta": "Create a paid key"
+          "title": "Quiet so far",
+          "text": "Set the sale prices on the keys you have sold - then we start counting revenue and renewals.",
+          "cta": "Set sale prices"
         },
         "noPrices": {
           "title": "Selling prices are missing",
@@ -839,11 +854,11 @@
         },
         "i3": {
           "q": "When am I charged for keys?",
-          "a": "When you create a new Basic or Unlim key, its price is charged to your linked payment method immediately. The key activates after successful payment. Free keys cost nothing. After a month, all active paid keys are grouped into one invoice for the next billing period, listing key types, quantities and the total. From then on, your paid keys are billed automatically in one monthly payment."
+          "a": "Never at creation. A paid key is issued at once while your PRO subscription is active. At the end of your billing month one invoice arrives: the subscription plus the paid keys beyond those included in it, counted by days. Free keys cost nothing and never enter the invoice."
         },
         "i4": {
           "q": "What if I don't pay on time?",
-          "a": "There is a week of grace. After that paid keys are switched off but not deleted. Names and comments are kept. After payment the keys become active again. Free keys keep working."
+          "a": "There is a week of grace. If the invoice is still unpaid after it, all paid keys are revoked and the brigade becomes a regular one - without PRO. Free keys keep working."
         },
         "i5": {
           "q": "How is switching a key off different from deleting it?",
@@ -851,7 +866,7 @@
         },
         "i6": {
           "q": "Can a Free key be moved to Pro?",
-          "a": "Yes, via “Upgrade” in the card menu: pick a plan and the payment is charged right away. The key stays the same - no need to re-add it to the VPN client."
+          "a": "Yes, via “Upgrade” in the card menu: pick a plan, the key moves to it at once and the difference goes on the monthly invoice. The key stays the same - no need to re-add it to the VPN client."
         },
         "i7": {
           "q": "VLESS, Outline or Gate 19 - which one?",
@@ -961,7 +976,10 @@
         "freeReadyTitle": "{name} is ready.",
         "freeReadyLead": "Share it with a user or connect your own device. The queue for free internet just got one person shorter.",
         "invoiceNote": "Paid keys are now billed by the {date} invoice - nothing is charged right away.",
-        "submitInvoiced": "Create key"
+        "submitInvoiced": "Create key",
+        "startLead": "Let's create a new key. It is perpetual and costs nothing: the PRO subscription is paid separately, once a month, in the bot.",
+        "startQuestion": "You add the name and a comment in the next step.",
+        "soldHintReady": "Sold the key? Set the price via the gear on its card and it counts as paid in analytics."
       },
       "upgrade": {
         "title": "Upgrade",
@@ -1010,10 +1028,10 @@
       "sold": {
         "title": "Sale amount",
         "keyLabel": "Key",
-        "hint": "How much do you charge for this key per month? The number is only for you — to see the profit.",
+        "hint": "How much do you charge for this key per month? The number is for you and the analytics only: a key with a sale price counts as paid.",
         "cost": "Plan cost",
         "profit": "Profit per key",
-        "foot": "Empty means the price isn't set. The paid plan's cost is counted either way.",
+        "foot": "Empty - no price set, the key counts as Free.",
         "negative": "The amount can't be negative",
         "invalid": "Enter a number, e.g. 10.50"
       },
@@ -1050,7 +1068,8 @@
         "paidNote": "Starting from the next invoice this key is no longer billed: {from} → {to}.",
         "delete": "Delete",
         "deactivate": "Deactivate",
-        "keep": "Keep it"
+        "keep": "Keep it",
+        "offNote": "The user loses access until the key is switched back on. You can do that at any time."
       },
       "pay": {
         "title": "Invoice № {num}",
@@ -1068,60 +1087,37 @@
       "skip": "Skip",
       "back": "Back",
       "s1": {
-        "label": "step 1 of 7",
+        "label": "step 1 of 6",
         "title": "PRO is on - the shortage is cancelled",
         "text": "PRO is active. Let's show you where to create and manage keys.",
         "cta": "Next"
       },
       "s2": {
-        "label": "step 2 of 7 · key labels",
+        "label": "step 2 of 6 · key labels",
         "title": "Keys got labels",
-        "text": "Every key now carries a label. Issued for free - you get Free. Issued for sale - Pro Basic or Pro Unlim. The label is visible right in the list. And the brigade won't be quietly written off anymore - deletion protection is part of PRO too.",
-        "cta": "Next",
-        "cards": [
-          {
-            "name": "Free",
-            "price": "€0",
-            "body": "perpetual, costs nothing"
-          },
-          {
-            "name": "Pro Basic",
-            "price": "€2/mo",
-            "body": "base traffic limits, charged on creation"
-          },
-          {
-            "name": "Pro Unlim",
-            "price": "€5/mo",
-            "body": "no speed or traffic limits"
-          }
-        ]
+        "text": "Every key now has a label. Issued for free - Free. Sold with a sale price set - Paid. The label shows right in the list and the table. And the brigade is no longer silently written off - deletion protection is part of PRO too.",
+        "cta": "Next"
       },
       "s3": {
-        "label": "step 3 of 7 · the table",
+        "label": "step 3 of 6 · the table",
         "title": "Keys can be viewed as a table",
         "text": "Next to the “+ New key” button there is a “Table” switch. One click - all keys, labels, traffic and status in rows, no card scrolling.",
         "cta": "Next"
       },
       "s4": {
-        "label": "step 4 of 7 · how to issue a paid key",
-        "title": "Two roads to Pro",
-        "text": "Choose a plan, name your key and add an optional note. For a paid key, review the amount and confirm payment. A Free key can be moved to Pro via “Upgrade” in the card menu.",
+        "label": "step 4 of 6 · issuing a key",
+        "title": "A new key in a minute",
+        "text": "Press “+ New key”, give it a name and a comment. No payment on the spot: the PRO subscription is paid once a month in the bot. Sold the key? Set the price via the gear and it shows up in analytics as paid.",
         "cta": "Next"
       },
       "s5": {
-        "label": "step 5 of 7 · invoices",
-        "title": "Invoices arrived!",
-        "text": "Invoices arrived! When you create a new Basic or Unlim key, its price is charged to your linked payment method immediately. The key activates after successful payment. Free keys cost nothing.\n\nAfter a month, all active paid keys are grouped into one invoice for the next billing period, listing key types, quantities and the total. From then on, your paid keys are billed automatically in one monthly payment.\n\nAll your keys on one invoice. Accounting Tetris: complete.",
-        "cta": "Next"
-      },
-      "s6": {
-        "label": "step 6 of 7 · analytics",
+        "label": "step 5 of 6 · analytics",
         "title": "Analytics added",
         "text": "The top menu now has “Analytics”: expected revenue, key costs, renewals and hints on what to do next. Take a look - it's not just numbers, it's ready-made recommendations.",
         "cta": "Next"
       },
-      "s7": {
-        "label": "step 7 of 7",
+      "s6": {
+        "label": "step 6 of 6",
         "title": "Welcome to a world with no shortage",
         "text": "The guide can always be reopened - “How PRO works” in the top menu. Happy selling!",
         "cta": "Go to keys"
@@ -1154,8 +1150,13 @@
       "keyRef": "“{name}” ({user})"
     },
     "achievements": {
-      "label": "Achievement",
       "button": "Nice",
+      "shelf": {
+        "title": "Achievements",
+        "count": "{n} of {total}",
+        "locked": "not yet",
+        "unlocked": "earned {date}"
+      },
       "pro_start": {
         "caption": "Yo, hustler",
         "title": "That's it. You're PRO now 😎",
@@ -1197,6 +1198,12 @@
         "body": "Ten already? Now we're getting into the big leagues!\nTen keys mean ten connections to a free internet and a brigade learning to pay its own way.\nKeep this up and soon you can put on a serious face and call it a strategy, not a side hustle!"
       }
     },
+    "growth": {
+      "title": "You have grown a lot!",
+      "body": "{n} paid keys is serious scale. Maybe our other, bigger product is what you need next?\nWrite to support - we will tell you more.",
+      "cta": "Write to support",
+      "close": "Close"
+    },
     "reactions": {
       "label": "The Boar's take",
       "trend_up": {
@@ -1214,6 +1221,40 @@
         "title": "Still in the red, but dressed for success!",
         "body": "The subscription hasn't paid for itself yet. But no financial freak-outs! Your empire is already under construction.\nCheck how far you are from breaking even, make sure you've logged all your income, and think about who else could use a VPN key you can sell them.\nThe Boar knows: not every hustle takes off overnight. Just don't pack it in before it gets going."
       }
-    }
+    },
+    "subscription": {
+      "label": "Subscription status",
+      "stamp": {
+        "trial": "trial",
+        "paid": "active",
+        "expired": "ended",
+        "cancelled": "cancelled"
+      },
+      "trialUntil": "Trial until",
+      "paidUntil": "Paid until",
+      "endedAt": "Ended",
+      "open": "open-ended",
+      "daysLeft": "{days} days left",
+      "lastDay": "last day",
+      "paidKeys": "Paid keys",
+      "paidKeysValue": "{paid} of {total}",
+      "paidKeysSub": "by the sale prices you set",
+      "next": "Next",
+      "nextTrialValue": "PRO subscription",
+      "nextTrialSub": "the invoice arrives in the bot",
+      "nextPaidLabel": "Next invoice",
+      "nextPaidValue": "in the bot",
+      "nextPaidSub": "closer to the date",
+      "endedKeys": "deactivated",
+      "renew": "Renew",
+      "renewValue": "in the bot",
+      "endedNote": "PRO has ended: the tools and paid keys are off. Renew in the bot."
+    },
+    "kinds": {
+      "free": "Free",
+      "paid": "Paid"
+    },
+    "loadFailed": "Could not load the keys - the node did not answer.",
+    "retry": "Retry"
   }
 }

@@ -32,7 +32,7 @@
         <span class="pro-analytics__period-note">{{ t('pro.analytics.period.tip') }}</span>
       </div>
 
-      <ProAnalyticsEmpty v-if="noPaid" kind="noPaid" @action="goCreate"/>
+      <ProAnalyticsEmpty v-if="noPaid" kind="noPaid" @action="keysList.length ? goPrices() : goCreate()"/>
 
       <template v-else>
         <ProStatCards :stats="statCards"/>
@@ -44,13 +44,7 @@
             <span class="pro-analytics__note-icon">i</span>
             <span>{{ t('pro.analytics.disclaimer') }}</span>
           </div>
-          <div v-if="partialPrices" class="pro-analytics__note pro-analytics__note--boxed pro-analytics__note--amber">
-            <span class="pro-analytics__note-icon">!</span>
-            <span>{{ t('pro.analytics.pricesPartial', {priced: paid.priced, active: paid.active}) }}</span>
-          </div>
         </div>
-
-        <ProAnalyticsEmpty v-if="noPrices" kind="noPrices" @action="goPrices"/>
 
         <div class="pro-analytics__panels">
           <ProRevenueChart :bars="chartBars"/>
@@ -61,6 +55,8 @@
         <ProAdviceCards :cards="attentionCards" @action="onAction"/>
       </template>
     </template>
+
+    <ProAchievementShelf/>
   </div>
 </template>
 
@@ -77,6 +73,7 @@ import ProRenewalsPanel from '@/components/pro/analytics/ProRenewalsPanel.vue';
 import ProAdviceCards from '@/components/pro/analytics/ProAdviceCards.vue';
 import ProAnalyticsEmpty from '@/components/pro/analytics/ProAnalyticsEmpty.vue';
 import ProBoarReaction from '@/components/pro/analytics/ProBoarReaction.vue';
+import ProAchievementShelf from '@/components/pro/analytics/ProAchievementShelf.vue';
 import {REACTION_IDS, devKnob, reactionFor} from '@/utils/proAchievements';
 import {useProKeysStore} from '@/store/proKeys';
 import {useProKeysFilterStore} from '@/store/proKeysFilter';
@@ -90,8 +87,7 @@ const router = useRouter();
 const proKeysStore = useProKeysStore();
 const filterStore = useProKeysFilterStore();
 const {keysList, brigadeName, isLoaded} = storeToRefs(proKeysStore);
-const {isPRO} = storeToRefs(useProfileStore());
-const isReal = computed(() => isPRO.value === true);
+const {isProActive: isReal} = storeToRefs(useProfileStore());
 
 // Все бизнес-метрики считает бэкенд (GET /pro/analytics); фронт только
 // раскладывает их по блокам. Мок-стенд получает приближение по ключам.
@@ -127,9 +123,9 @@ const reactionId = computed(() => {
   const forced = devKnob('proReaction');
   return REACTION_IDS.includes(forced) ? forced : reactionFor(analytics.value);
 });
+// Платящий пользователь по определению узла - ключ с ценой продажи, поэтому
+// «нет платных» и «нет цен» - одно состояние.
 const noPaid = computed(() => paid.value.active === 0);
-const noPrices = computed(() => paid.value.active > 0 && paid.value.priced === 0);
-const partialPrices = computed(() => paid.value.priced > 0 && paid.value.priced < paid.value.active);
 
 // «16.09–15.10» (RU) / «Sep 16 – Oct 15» (EN): конец периода показываем
 // включительно, бэкенд отдаёт полуинтервал.
@@ -144,35 +140,36 @@ const periodText = computed(() => {
 
 // Прогноз прибыли ниже нуля не показываем: без части цен продажи выручка
 // занижена, и минус вводил бы в заблуждение (рядом - подсказка про цены).
+// Деньги на узле - только ожидаемая выручка (цены продажи); расходы и прибыль
+// считать негде: цена подписки живёт в ministry, у ключей себестоимости нет.
 const statCards = computed(() => {
   const e = analytics.value.economics;
-  const hasPrices = paid.value.priced > 0;
-  const profit = Math.max(0, e.forecastProfit);
+  const hasPaid = paid.value.active > 0;
   return [
     {
       id: 'revenue',
       label: t('pro.analytics.cards.revenue.label'),
-      value: hasPrices ? money(e.expectedRevenue) : '—',
+      value: hasPaid ? money(e.expectedRevenue) : '—',
       hint: t('pro.analytics.cards.revenue.text'),
       tip: t('pro.analytics.cards.revenue.tip'),
-      tone: hasPrices ? 'ink' : 'muted',
+      tone: hasPaid ? 'green' : 'muted',
+      main: true,
     },
     {
-      id: 'cost',
-      label: t('pro.analytics.cards.cost.label'),
-      value: money(e.forecastKeyCost),
-      hint: t('pro.analytics.cards.cost.text'),
-      tip: t('pro.analytics.cards.cost.tip'),
+      id: 'paying',
+      label: t('pro.analytics.cards.paying.label'),
+      value: String(paid.value.active),
+      hint: t('pro.analytics.cards.paying.text'),
+      tip: t('pro.analytics.cards.paying.tip'),
       tone: 'ink',
     },
     {
-      id: 'profit',
-      label: t('pro.analytics.cards.profit.label'),
-      value: hasPrices ? money(profit) : '—',
-      hint: t('pro.analytics.cards.profit.text'),
-      tip: t('pro.analytics.cards.profit.tip'),
-      tone: hasPrices && profit > 0 ? 'green' : 'muted',
-      main: true,
+      id: 'avgPrice',
+      label: t('pro.analytics.cards.avgPrice.label'),
+      value: hasPaid ? money(paid.value.avgPrice) : '—',
+      hint: t('pro.analytics.cards.avgPrice.text'),
+      tip: t('pro.analytics.cards.avgPrice.tip'),
+      tone: hasPaid ? 'ink' : 'muted',
     },
   ];
 });
@@ -191,8 +188,6 @@ const chartBars = computed(() => {
         title: `${monthsFull.value[monthIndex]} ${year}`,
         rows: [
           {label: t('pro.analytics.chart.revenue'), value: money(m.expected)},
-          {label: t('pro.analytics.chart.costs'), value: money(m.cost)},
-          {label: t('pro.analytics.chart.profit'), value: money(m.profit)},
         ],
       }
       : null;
@@ -231,9 +226,7 @@ const attentionCards = computed(() => {
     });
   };
 
-  problem('notRenewed', r.notRenewed, 'red', '✕', 'until');
-  problem('highUsage', r.basicHighUsage, 'blue', '↯', 'traffic', {pct: thresholds.basicHighUsagePct});
-  problem('atLimit', r.basicAtLimit, 'amber', '▲', 'traffic');
+  problem('notRenewed', r.notRenewed, 'red', '✕', 'created');
   problem('inactive', r.inactivePaid, 'amber', '☾', 'last', {days: thresholds.inactiveDays});
 
   if (renewals.good) {
@@ -256,11 +249,11 @@ const onAction = (card) => {
   goKeys();
 };
 
-// Пустые состояния: создать первый платный ключ / указать цены платным без цены.
+// Пустые состояния: создать первый ключ / указать цены продажи ключам без цены.
 const goCreate = () => router.push({path: '/', query: {...route.query, create: '1'}});
 
 const goPrices = () => {
-  const ids = keysList.value.filter((k) => k.tier !== 'free' && !k.off && !(k.sold > 0)).map((k) => k.id);
+  const ids = keysList.value.filter((k) => !k.off && !(k.sold > 0)).map((k) => k.id);
   filterStore.applyPreset({ids: ids.length ? ids : null, label: t('pro.toolbar.preset.unpriced'), viewMode: 'table'});
   goKeys();
 };

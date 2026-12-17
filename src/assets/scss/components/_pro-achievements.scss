@@ -7,7 +7,7 @@
 
 	&__sticker {
 		display: block;
-		margin: 4px auto 0;
+		margin: 12px auto 0;
 		width: 220px;
 		height: auto;
 		max-width: 70%;
@@ -82,5 +82,82 @@
 	@media (width <= 640px) {
 		flex-direction: column;
 		text-align: center;
+	}
+}
+
+// Полка ачивок внизу аналитики: закрытые затемнены, открытые в цвете на подложке.
+.pro-ach-shelf {
+	$s: &;
+
+	margin-top: 28px;
+
+	&__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+		gap: 14px;
+	}
+
+	&__tile {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin: 0;
+		border: 1px dashed v.$pro-color-hairline;
+		padding: 16px 10px 14px;
+		font: inherit;
+		text-align: center;
+		color: v.$pro-color-disabled;
+		background: v.$pro-color-dead-bg;
+		cursor: default;
+		gap: 8px;
+
+		&--unlocked {
+			border: 1px solid v.$pro-color-ink;
+			box-shadow: 4px 4px 0 rgba(33, 30, 25, 0.12);
+			color: v.$pro-color-ink;
+			background: v.$pro-color-tint-amber;
+			transition: transform 0.12s ease, box-shadow 0.12s ease;
+			cursor: pointer;
+
+			#{$s}__sticker {
+				opacity: 1;
+				filter: none;
+			}
+
+			#{$s}__name {
+				color: v.$pro-color-ink;
+			}
+
+			#{$s}__state {
+				color: v.$pro-color-faded;
+			}
+
+			&:hover,
+			&:focus-visible {
+				box-shadow: 5px 5px 0 rgba(33, 30, 25, 0.16);
+				transform: translate(-1px, -1px);
+			}
+		}
+	}
+
+	&__sticker {
+		width: 96px;
+		height: 96px;
+		object-fit: contain;
+		opacity: 0.55;
+		filter: grayscale(1) brightness(0.3);
+	}
+
+	&__name {
+		font: 700 13px/1.25 v.$pro-font-narrow;
+		letter-spacing: 0.02em;
+		color: v.$pro-color-muted;
+	}
+
+	&__state {
+		font: 400 10px/1 v.$pro-font-mono;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: v.$pro-color-disabled;
 	}
 }

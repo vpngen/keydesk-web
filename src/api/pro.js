@@ -1,28 +1,30 @@
 /**
- * Сервисный слой PRO. Работает в двух режимах:
+ * Сервисный слой PRO. Два режима:
  *
- * - РЕАЛЬНЫЙ (JWT принес claim `pro`): ключи и их PRO-атрибуты (тариф, срок,
- *   название, комментарий, «продал за») живут в keydesk —
- *   GET /user, PATCH /user/:id/pro, POST /user/:id/tier, POST /user/:id/extend,
- *   PATCH /user/:id/block|unblock, POST/DELETE /user.
- * - МОК (dev/stage с ?pro=true без claim): прежнее детерминированное
- *   обогащение поверх GET /user либо посевная бригада из макета; мутации
- *   персистятся в localStorage.
+ * - РЕАЛЬНЫЙ (JWT принёс claim `pro` = true): ключи и их PRO-атрибуты (название,
+ *   комментарий, «продал за») живут в keydesk - GET /user, PATCH /user/:id/pro,
+ *   PATCH /user/:id/block|unblock, POST/DELETE /user; аналитику считает узел -
+ *   GET /pro/analytics. Тарифов, сроков и инвойсов у ключей больше нет
+ *   (PRO_STATE_TRIAL.md 6.1): платный ключ - это ключ с указанной суммой продажи;
+ *   подписка PRO постоплатная, живёт в ministry, её состояние приходит в токене
+ *   (`pro_state`, `pro_until`, см. useProSubscription).
+ * - МОК (dev/stage/демо с ?pro=true без claim): детерминированное обогащение
+ *   поверх GET /user либо посевная бригада из макета; мутации в localStorage.
+ *   На боевом хосте мок недостижим: без claim PRO-маршруты закрыты, ручки
+ *   выключены, а здесь каждая мок-ветка ещё раз проверяет isDevOrStageHost.
  *
- * Биллинг/инвойсы/денежная история — всегда мок до появления биллинга.
- *
- * Дев-ручки (только dev/stage): ?proBilling=issued|overdue|suspended —
- * состояние подписки, ?proEmpty=true — пустая бригада (только мок-режим).
+ * Дев-ручки (только dev/stage): ?proEmpty=true - пустая бригада (мок),
+ * ?proState=trial|paid|expired - состояние подписки в баннере (мок).
  */
 
 import axios from 'axios';
 import {usedFromRemaining} from '@/utils/proKeys';
-import {TIER_PRICE} from '@/assets/constants/proConstants';
 import {apiLink, isDevOrStageHost} from '@/const/api';
+import {devKnob} from '@/utils/devKnob';
 import {useAuthStore} from '@/store/auth';
 import {useProfileStore} from '@/store/profile';
 import {safeGetItem, safeSetItem} from '@/utils/safeStorage';
-import {seedKeys, seedInvoices, enrichUser} from '@/api/proMockData';
+import {seedKeys, enrichUser} from '@/api/proMockData';
 import {buildMockAnalytics} from '@/api/proMockAnalytics';
 
 const OVERRIDES_KEY = 'proMockOverrides';
@@ -31,6 +33,18 @@ const MOCK_BRIGADE_NAME = 'Северный узел';
 
 function isRealPro() {
   return useProfileStore().isPRO === true;
+}
+
+// Режим (реальный / мок) известен только после токена: на dev-стенде с
+// ?pro=true PRO-оформление поднимается до него, и без этого ожидания первый
+// запрос ключей ушёл бы в мок-ветку. Без бэкенда (чистый мок) токена нет - это
+// нормально, тогда остаёмся в моке.
+async function ensureToken() {
+  try {
+    await useAuthStore().fetchToken();
+  } catch {
+    /* нет бэкенда: мок-стенд */
+  }
 }
 
 function readOverrides() {
@@ -43,11 +57,6 @@ function readOverrides() {
 
 function writeOverrides(overrides) {
   safeSetItem(OVERRIDES_KEY, JSON.stringify(overrides));
-}
-
-function devQuery(name) {
-  if (!isDevOrStageHost) return null;
-  return new URLSearchParams(window.location.search).get(name);
 }
 
 const withAuthRetry = async (request) => {
@@ -70,9 +79,13 @@ function applyOverrides(keys) {
   const byId = overrides.keys || {};
   const created = overrides.created || [];
 
+  // Ключи, созданные на стенде до того, как createdAt стал записываться,
+  // считаем выпущенными сегодня - иначе мок-аналитика не видит их «новыми».
+  const stamp = new Date().toISOString();
+
   return keys
     .map((k) => (byId[k.id] ? {...k, ...byId[k.id]} : k))
-    .concat(created.map((k) => (byId[k.id] ? {...k, ...byId[k.id]} : k)))
+    .concat(created.map((k) => ({...k, createdAt: k.createdAt || stamp, ...byId[k.id]})))
     .filter((k) => !k.deleted);
 }
 
@@ -84,27 +97,28 @@ const hashString = (s) => {
   return h;
 };
 
-/** Реальный пользователь keydesk → PRO-ключ (поля бэкенда, ничего мокового). */
+/**
+ * Реальный пользователь keydesk → PRO-ключ (поля бэкенда, ничего мокового).
+ * Ключ: {id, num, user, name, note, configs, proto, sold, off, lastVisit, gb,
+ * usedGb, createdAt}; «платный» = sold > 0 (utils/proKeys.isPaid).
+ */
 function mapRealUser(user) {
   return {
     id: String(user.UserID),
-    // num нужен только для синтеза строки доступа — детерминирован от id.
+    // num нужен только для синтеза строки доступа - детерминирован от id.
     num: (hashString(String(user.UserID)) % 899) + 100,
     user: user.UserName || '',
     name: user.ProLabel || '',
     note: user.ProNote || '',
-    tier: user.Tier || 'free',
     // {} (не null!) у ключей без сохраненных строк: реальный режим никогда
-    // не должен падать в мок-синтезатор — иначе скопируют нерабочий ключ.
+    // не должен падать в мок-синтезатор - иначе скопируют нерабочий ключ.
     configs: user.ProConfigs || {},
     proto: user.ProConfigs?.vless ? 'vless' : user.ProConfigs?.outline ? 'outline' : 'vless',
-    until: user.PaidUntil ? String(user.PaidUntil).slice(0, 10) : null,
     sold: (user.SoldForCents || 0) / 100,
-    off: Boolean(user.Blocked) && !user.ProBlockReason,
-    blockReason: user.ProBlockReason || null,
+    off: Boolean(user.Blocked),
     lastVisit: user.LastVisitHour || null,
     gb: user.MonthlyQuotaRemainingGB ?? 0,
-    // Расход считаем из остатка квоты; для unlim/без данных - null.
+    // Расход считаем из остатка квоты; без данных - null.
     usedGb: usedFromRemaining(user.MonthlyQuotaRemainingGB),
     createdAt: user.CreatedAt || null,
   };
@@ -115,8 +129,9 @@ async function fetchUsers() {
   return Array.isArray(r.data) ? r.data : [];
 }
 
-/** Актуальное состояние одного ключа (после смены тарифа/продления). Мок: null. */
+/** Актуальное состояние одного ключа. Мок: null. */
 export async function fetchProKey(id) {
+  await ensureToken();
   if (!isRealPro()) return null;
   const users = await fetchUsers();
   const fresh = users.find((u) => String(u.UserID) === String(id));
@@ -125,6 +140,7 @@ export async function fetchProKey(id) {
 
 /** GET /user + маппинг. Возвращает {brigadierName, brigadeName?, keys}. */
 export async function fetchProKeys() {
+  await ensureToken();
   if (isRealPro()) {
     const users = await fetchUsers();
     const [brigadier, ...rest] = users;
@@ -134,7 +150,13 @@ export async function fetchProKeys() {
     };
   }
 
-  if (devQuery('proEmpty') === 'true') {
+  // Мок только на dev/stage/демо; на боевом хосте без claim сюда не попасть,
+  // а если попали - пустая ключница, не чужая бригада из макета.
+  if (!isDevOrStageHost) {
+    return {brigadierName: '', keys: []};
+  }
+
+  if (devKnob('proEmpty') === 'true') {
     return {brigadierName: '', keys: applyOverrides([])};
   }
 
@@ -149,7 +171,7 @@ export async function fetchProKeys() {
       keys: applyOverrides(source.map(enrichUser)),
     };
   } catch {
-    // Нет бэкенда (чистый мок-стенд) — посевная бригада из макета.
+    // Нет бэкенда (чистый мок-стенд) - посевная бригада из макета.
     return {brigadierName: 'Единственный Вильчек', brigadeName: MOCK_BRIGADE_NAME, keys: applyOverrides(seedKeys())};
   }
 }
@@ -172,24 +194,7 @@ export async function patchProKeyMeta(id, {name, note, sold}) {
   mockPatch(id, fields);
 }
 
-/** Смена тарифа (апгрейд/даунгрейд). Возвращает новую дату окончания (ISO|null). */
-export async function setProKeyTier(id, tier, months, chargedCents = null) {
-  if (isRealPro()) {
-    // ChargedCents - что списал платёжный шаг; бэкенд пишет это в PRO-леджер.
-    const body = {Tier: tier, Months: months};
-    if (chargedCents !== null) body.ChargedCents = chargedCents;
-    const r = await withAuthRetry(() => axios.post(`${apiLink}/user/${id}/tier`, body));
-    return r.data?.PaidUntil ? String(r.data.PaidUntil).slice(0, 10) : null;
-  }
-
-  const {addMonths} = await import('@/utils/proFormat');
-  const until = tier === 'free' ? null : addMonths(null, months);
-  mockPatch(id, {tier, until});
-  return until;
-}
-
-
-/** Деактивация/включение ключа — штатные block/unblock keydesk. */
+/** Деактивация/включение ключа - штатные block/unblock keydesk. */
 export async function setProKeyOff(id, off) {
   if (isRealPro()) {
     await withAuthRetry(() => axios.patch(`${apiLink}/user/${id}/${off ? 'block' : 'unblock'}`));
@@ -201,18 +206,15 @@ export async function setProKeyOff(id, off) {
 }
 
 /**
- * Создание ключа. В реальном режиме: POST /user, затем тариф и атрибуты.
- * Возвращает созданный ключ.
+ * Создание ключа. Реальный режим: POST /user, затем атрибуты, если заданы.
+ * Возвращает созданный ключ (в моке - localKey как есть).
  */
-export async function createProKey(payload, localKey, charged = true) {
+export async function createProKey(payload, localKey) {
   if (isRealPro()) {
     const r = await withAuthRetry(() => axios.post(`${apiLink}/user`, null, {headers: {accept: 'application/json'}}));
     const created = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
     const id = String(created.UserID);
 
-    if (payload.tier !== 'free') {
-      await setProKeyTier(id, payload.tier, payload.months, charged ? Math.round((TIER_PRICE[payload.tier] || 0) * 100) : null);
-    }
     if (payload.name || payload.note || payload.sold) {
       await patchProKeyMeta(id, {name: payload.name, note: payload.note, sold: payload.sold});
     }
@@ -226,24 +228,6 @@ export async function createProKey(payload, localKey, charged = true) {
   overrides.created = (overrides.created || []).concat([localKey]);
   writeOverrides(overrides);
   return localKey;
-}
-
-/**
- * Списание за платный ключ с привязанной карты (карта привязывается при
- * покупке PRO-бригады, задолго до Ключницы). Платежной интеграции пока нет —
- * заглушка: успех после короткой паузы; реальный вызов появится как
- * POST /pro/charge. Дев-ручка (dev/stage): ?proPayFail=true — отказ оплаты.
- */
-export async function chargeProKey({tier, amount = null}) {
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  if (devQuery('proPayFail') === 'true') {
-    const error = new Error('payment failed');
-    error.code = 'payment_failed';
-    throw error;
-  }
-  // amount: сумма к списанию в евро (null = полная цена тарифа) - для будущего
-  // реального вызова; стаб её только возвращает.
-  return {status: 'charged', tier, amount: amount ?? TIER_PRICE[tier] ?? 0};
 }
 
 export async function deleteProKey(id) {
@@ -262,106 +246,26 @@ function mockPatch(id, fields) {
   writeOverrides(overrides);
 }
 
-// ——— Биллинг: реальные локальные инвойсы keydesk либо мок. ———
-
-/** GET /pro/billing (реальный режим) либо мок-состояние. */
-const mapInvoiceLine = (l) => ({
-  tier: l.Tier,
-  qty: l.Qty || 0,
-  days: l.Days || 0,
-  price: (l.PriceCents || 0) / 100,
-  sum: (l.AmountCents || 0) / 100,
-});
-
-/**
- * GET /pro/billing: состояние, скользящий цикл бригады (якорь - дата
- * подключения PRO), предварительный расчёт следующего инвойса. В цикле 0
- * платные ключи списываются сразу (immediateCharges), дальше - по инвойсу.
- */
-export async function fetchProBilling() {
-  if (isRealPro()) {
-    const r = await withAuthRetry(() => axios.get(`${apiLink}/pro/billing`));
-    const b = r.data || {};
-    const current = b.InvoiceID
-      ? {
-        num: b.InvoiceID,
-        issuedAt: b.IssuedAt || null,
-        dueAt: b.DueAt || null,
-        sum: (b.TotalCents || 0) / 100,
-      }
-      : null;
-    return {
-      status: b.State || 'paid',
-      current,
-      real: true,
-      since: b.ProSince || null,
-      cycleIndex: b.CycleIndex || 0,
-      cycleStart: b.CycleStart || null,
-      cycleEnd: b.CycleEnd || null,
-      // Бэкенд опускает false (omitempty): при известном цикле отсутствие поля = false.
-      immediateCharges: b.ProSince ? b.ImmediateCharges === true : true,
-      nextInvoiceAt: b.NextInvoiceAt || null,
-      estimate: {
-        sum: (b.EstimateCents || 0) / 100,
-        keys: b.EstimateKeys || 0,
-        lines: (b.EstimateLines || []).map(mapInvoiceLine),
-      },
-    };
-  }
-
-  const forced = devQuery('proBilling');
-  const status = forced && ['paid', 'issued', 'overdue'].includes(forced) ? forced : (readOverrides().billing || 'paid');
-  return {status, immediateCharges: true, estimate: null, nextInvoiceAt: null};
-}
-
-/** GET /pro/invoices (реальный режим) либо посевные инвойсы макета. */
-export async function fetchProInvoices() {
-  if (isRealPro()) {
-    const r = await withAuthRetry(() => axios.get(`${apiLink}/pro/invoices`));
-    const list = Array.isArray(r.data) ? r.data : [];
-    return list.map((i) => ({
-      num: i.ID,
-      periodId: i.ID,
-      periodFrom: i.PeriodFrom || null,
-      periodTo: i.PeriodTo || null,
-      createdAt: i.CreatedAt || null,
-      dueAt: i.DueAt || null,
-      paidAtIso: i.PaidAt || null,
-      keys: i.KeysCount || 0,
-      sum: (i.TotalCents || 0) / 100,
-      lines: (i.Lines || []).map(mapInvoiceLine),
-      status: i.Status === 'issued' ? 'awaiting' : i.Status,
-      real: true,
-    }));
-  }
-
-  return seedInvoices();
-}
-
 const cents = (v) => (v || 0) / 100;
-
-const mapTierGroup = (g) => ({
-  count: g?.Count || 0,
-  priced: g?.Priced || 0,
-  share: g?.SharePct || 0,
-  avgPrice: cents(g?.AverageSellingCents),
-});
 
 const mapRecommendation = (r) => ({count: r?.Count || 0, ids: r?.IDs || []});
 
 /**
  * GET /pro/analytics: бизнес-метрики считает бэкенд (леджер + текущее
  * состояние ключей) - фронт ничего не суммирует по массиву ключей.
- * Мок-стенд: приближение по ключам (см. proMockAnalytics).
+ * Форма ответа keydesk feature/pro-tier (PRO_STATE_TRIAL.md 6.1): платящий
+ * пользователь = живой незаблокированный ключ с ценой продажи; денег на узле
+ * нет, кроме ожидаемой выручки. Мок-стенд: приближение по ключам.
  */
 export async function fetchProAnalytics(keys = []) {
+  await ensureToken();
   if (!isRealPro()) return buildMockAnalytics(keys);
   const r = await withAuthRetry(() => axios.get(`${apiLink}/pro/analytics`));
   const a = r.data || {};
   const paid = a.PaidUsers || {};
   const renewals = a.Renewals || {};
   const recs = a.Recommendations || {};
-  const thresholds = a.Thresholds || {};
+  const thresholds = a.Thresholds || a.Config || {};
   return {
     period: {
       start: a.Period?.Start || null,
@@ -370,17 +274,13 @@ export async function fetchProAnalytics(keys = []) {
     },
     economics: {
       expectedRevenue: cents(a.Economics?.ExpectedRevenueCents),
-      forecastKeyCost: cents(a.Economics?.ForecastKeyCostCents),
-      forecastProfit: cents(a.Economics?.ForecastProfitCents),
     },
     paidUsers: {
       active: paid.Active || 0,
       newCount: paid.New || 0,
       stopped: paid.StoppedPaying || 0,
       net: paid.NetGrowth || 0,
-      priced: paid.Priced || 0,
-      basic: mapTierGroup(paid.Basic),
-      unlim: mapTierGroup(paid.Unlim),
+      avgPrice: cents(paid.AverageSellingCents),
     },
     renewals: {
       status: renewals.Status || 'no_data',
@@ -392,12 +292,9 @@ export async function fetchProAnalytics(keys = []) {
     },
     recommendations: {
       notRenewed: mapRecommendation(recs.NotRenewed),
-      basicHighUsage: mapRecommendation(recs.BasicHighUsage),
-      basicAtLimit: mapRecommendation(recs.BasicAtLimit),
       inactivePaid: mapRecommendation(recs.InactivePaid),
     },
     thresholds: {
-      basicHighUsagePct: thresholds.BasicHighUsagePct || 80,
       inactiveDays: thresholds.InactiveDays || 14,
       goodRenewalPct: thresholds.GoodRenewalPct || 75,
     },
@@ -406,21 +303,6 @@ export async function fetchProAnalytics(keys = []) {
       available: m.Available === true,
       reconstructed: m.Reconstructed === true,
       expected: cents(m.ExpectedCents),
-      cost: cents(m.CostCents),
-      profit: cents(m.ProfitCents),
     })),
   };
-}
-
-/** POST /pro/invoices/current/pay (реальный режим, стаб-оплата) либо мок. */
-export async function payProInvoice() {
-  if (isRealPro()) {
-    const r = await withAuthRetry(() => axios.post(`${apiLink}/pro/invoices/current/pay`));
-    return {status: r.data?.State || 'paid'};
-  }
-
-  const overrides = readOverrides();
-  overrides.billing = 'paid';
-  writeOverrides(overrides);
-  return {status: 'paid'};
 }

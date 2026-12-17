@@ -1,13 +1,15 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { homePage, notificationsPage, proInvoicesPage, proAnalyticsPage, proHelpPage } from '@/pages';
+import { homePage, notificationsPage, proAnalyticsPage, proHelpPage } from '@/pages';
 import { useAuthStore } from '@/store/auth';
 import { useProfileStore } from '@/store/profile';
 import { isDevOrStageHost } from '@/const/api';
+import { IS_DEMO, demoKnob } from '@/demo';
 
 const router = createRouter({
   scrollBehavior: ()=> document.getElementById('app').scrollIntoView({ behavior: 'smooth' }),
-  history: createWebHistory(),
+  // Демо-файл живёт на file://, там работает только hash-история.
+  history: IS_DEMO ? createWebHashHistory() : createWebHistory(),
   routes: [
     {
       path: '/',
@@ -18,14 +20,6 @@ const router = createRouter({
       path: '/notifications',
       name: 'Notifications',
       component: notificationsPage,
-    },
-    // Пункт меню «Инвойсы» пока скрыт, но маршрут живёт в PRO-оформлении:
-    // пока инвойсов нет, страница объясняет, как идёт оплата в первый месяц.
-    {
-      path: '/invoices',
-      name: 'ProInvoices',
-      component: proInvoicesPage,
-      meta: { proOnly: true },
     },
     {
       path: '/analytics',
@@ -45,7 +39,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   if (!to.meta.proOnly) return true;
 
-  if (isDevOrStageHost && to.query.pro === 'true') return true;
+  if (isDevOrStageHost && (to.query.pro === 'true' || demoKnob('pro') === 'true')) return true;
 
   const authStore = useAuthStore();
   const profileStore = useProfileStore();
@@ -57,7 +51,7 @@ router.beforeEach(async (to) => {
     return { path: '/', query: to.query };
   }
 
-  if (isPRO.value) return true;
+  if (isPRO.value === true) return true;
 
   return { path: '/', query: to.query };
 });

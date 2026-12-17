@@ -298,21 +298,56 @@
 		text-transform: none;
 	}
 
-	// «?» с подсказкой у заголовков блоков, карточек и строк.
+	// «?» с подсказкой у заголовков блоков, карточек и строк: кнопка и пузырь под ней.
+	&__hint-wrap {
+		position: relative;
+		display: inline-flex;
+		vertical-align: middle;
+	}
+
 	&__hint {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		vertical-align: middle;
 		margin-left: 6px;
 		border: 1px solid v.$pro-color-muted;
+		padding: 0;
 		width: 14px;
 		height: 14px;
 		font: 700 9px/1 v.$pro-font-narrow;
 		letter-spacing: 0;
 		text-transform: none;
 		color: v.$pro-color-muted;
+		background: none;
 		cursor: help;
+
+		&:focus-visible {
+			outline: 1px solid v.$pro-color-ink;
+			outline-offset: 1px;
+		}
+	}
+
+	&__hint-bubble {
+		position: absolute;
+		left: 0;
+		top: calc(100% + 6px);
+		z-index: 5;
+		border: 1px solid v.$pro-color-ink;
+		padding: 8px 10px;
+		width: 260px;
+		box-shadow: 3px 3px 0 rgba(33, 30, 25, 0.25);
+		font: 400 12px/1.4 v.$pro-font-sans;
+		letter-spacing: 0;
+		white-space: normal;
+		text-align: left;
+		text-transform: none;
+		color: v.$pro-color-on-dark;
+		background: v.$pro-color-ink;
+
+		&--left {
+			left: auto;
+			right: 0;
+		}
 	}
 
 	// Платные пользователи.

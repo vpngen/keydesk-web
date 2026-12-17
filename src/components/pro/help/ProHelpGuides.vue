@@ -59,7 +59,7 @@
         </a>
       </div>
       <div v-else class="pro-help__alternatives">
-        <a :href="SUPPORT_URL" class="pro-help__alternative" rel="noopener" target="_blank">{{ t('pro.help.support.cta') }}</a>
+        <a :href="SUPPORT_BOT_URL" class="pro-help__alternative" rel="noopener" target="_blank">{{ t('pro.help.support.cta') }}</a>
       </div>
     </div>
 
@@ -96,9 +96,8 @@
 <script setup>
 import {computed, ref} from 'vue';
 import {useI18n} from 'vue-i18n';
-import {PRO_PROTOCOLS} from '@/assets/constants/proConstants';
+import {PRO_PROTOCOLS, SUPPORT_BOT_URL} from '@/assets/constants/proConstants';
 
-const SUPPORT_URL = 'https://t.me/vpngen_support';
 
 // Фильтры как в макете: четыре устройства и два способа подключения. Gate 19 и
 // VPN Generator - приложения, они подписаны на карточках, а не в фильтрах.

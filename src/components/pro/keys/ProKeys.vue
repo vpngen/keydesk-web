@@ -7,9 +7,14 @@
       </div>
     </div>
 
-    <ProBillingBanner @pay="openPay"/>
+    <ProSubscriptionBanner/>
 
-    <ProKeysToolbar @create="openCreate"/>
+    <div v-if="loadError" class="pro-analytics__failed">
+      <span>{{ t('pro.loadFailed') }}</span>
+      <button class="pro-empty__cta" type="button" @click="retry">{{ t('pro.retry') }}</button>
+    </div>
+
+    <ProKeysToolbar v-if="!loadError" @create="openCreate"/>
 
     <ProKeyCardsList
       v-if="view === 'cards' && filteredKeys.length"
@@ -19,9 +24,7 @@
       @open-confirm="openConfirm"
       @open-name="openName"
       @open-note="openNote"
-      @open-pay="openPay"
       @open-sold="openSold"
-      @open-upgrade="openUpgrade"
       @restore="restoreKey"
       @toggle-menu="toggleMenu"
     />
@@ -34,9 +37,7 @@
       @open-confirm="openConfirm"
       @open-name="openName"
       @open-note="openNote"
-      @open-pay="openPay"
       @open-sold="openSold"
-      @open-upgrade="openUpgrade"
       @restore="restoreKey"
       @toggle-menu="toggleMenu"
     />
@@ -45,7 +46,7 @@
       v-if="isLoaded && !filteredKeys.length"
       :has-keys="keysList.length > 0"
       :has-search="Boolean(filterText.trim())"
-      :paid-filter="selectedTier !== 'all' && selectedTier !== 'free'"
+      :paid-filter="selectedKind === 'paid'"
       @clear-filters="clearFilters"
       @clear-search="filterStore.filterText = ''"
       @create="openCreate"
@@ -64,12 +65,6 @@
       v-if="showDialogCreate"
       @close="closeCreate"
       @goto="gotoKey"
-    />
-    <ProDialogUpgrade
-      v-if="showDialogUpgrade && dialogKey"
-      :key-item="dialogKey"
-      @close="showDialogUpgrade = false"
-      @upgraded="onUpgraded"
     />
     <ProDialogName
       v-if="showDialogName && dialogKey"
@@ -91,16 +86,10 @@
     />
     <ProDialogConfirm
       v-if="showDialogConfirm && dialogKey"
-      :forecast-sum="forecastSum"
       :key-item="dialogKey"
       :kind="confirmKind"
       @close="showDialogConfirm = false"
       @confirm="confirmAction"
-    />
-    <ProDialogPay
-      v-if="showDialogPay"
-      @close="showDialogPay = false"
-      @pay="payInvoice"
     />
   </teleport>
 </template>
@@ -110,49 +99,51 @@ import {computed, nextTick, onMounted, ref} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import {storeToRefs} from 'pinia';
 import {useI18n} from 'vue-i18n';
-import ProBillingBanner from '@/components/pro/keys/ProBillingBanner.vue';
+import ProSubscriptionBanner from '@/components/pro/keys/ProSubscriptionBanner.vue';
 import ProKeysToolbar from '@/components/pro/keys/ProKeysToolbar.vue';
 import ProKeyCardsList from '@/components/pro/keys/ProKeyCardsList.vue';
 import ProKeysTable from '@/components/pro/keys/ProKeysTable.vue';
 import ProKeysEmpty from '@/components/pro/keys/ProKeysEmpty.vue';
 import ProPhotoStrip from '@/components/pro/keys/ProPhotoStrip.vue';
 import ProDialogCreateKey from '@/components/pro/dialogs/ProDialogCreateKey.vue';
-import ProDialogUpgrade from '@/components/pro/dialogs/ProDialogUpgrade.vue';
 import ProDialogName from '@/components/pro/dialogs/ProDialogName.vue';
 import ProDialogNote from '@/components/pro/dialogs/ProDialogNote.vue';
 import ProDialogSold from '@/components/pro/dialogs/ProDialogSold.vue';
 import ProDialogConfirm from '@/components/pro/dialogs/ProDialogConfirm.vue';
-import ProDialogPay from '@/components/pro/dialogs/ProDialogPay.vue';
 import {useProKeysStore} from '@/store/proKeys';
 import {useProKeysFilterStore} from '@/store/proKeysFilter';
-import {useProBillingStore} from '@/store/proBilling';
 import {useProToastStore} from '@/store/proToast';
-import {statusOf, profitOf, accessString, availableProtos, defaultFormat, isInactive30} from '@/utils/proKeys';
-import {formatIso, parseIso, daysSinceVisit} from '@/utils/proFormat';
+import {statusOf, isPaid, accessString, availableProtos, defaultFormat, isInactive30} from '@/utils/proKeys';
+import {daysSinceVisit} from '@/utils/proFormat';
 
 const {t} = useI18n();
 const route = useRoute();
 const router = useRouter();
 const proKeysStore = useProKeysStore();
 const filterStore = useProKeysFilterStore();
-const billingStore = useProBillingStore();
 const toastStore = useProToastStore();
 
-const {keysList, brigadierName, brigadeName, isLoaded, forecastSum, freeCount, protoByKey, formatByKey} = storeToRefs(proKeysStore);
-const {filterText, selectedTier, selectedStatus, selectedSort, view, keyIds} = storeToRefs(filterStore);
-const {status: billingStatus} = storeToRefs(billingStore);
+const {keysList, brigadierName, brigadeName, isLoaded, loadError, freeCount, paidCount, protoByKey, formatByKey} = storeToRefs(proKeysStore);
+const {filterText, selectedKind, selectedStatus, selectedSort, view, keyIds} = storeToRefs(filterStore);
 
 const openMenuId = ref(null);
 const dialogKey = ref(null);
 const confirmKind = ref('off');
 
 const showDialogCreate = ref(false);
-const showDialogUpgrade = ref(false);
 const showDialogName = ref(false);
 const showDialogNote = ref(false);
 const showDialogSold = ref(false);
 const showDialogConfirm = ref(false);
-const showDialogPay = ref(false);
+
+// Список не загрузился (узел не ответил): баннер с ошибкой и повтор.
+const retry = async () => {
+  try {
+    await proKeysStore.fetchKeys();
+  } catch {
+    /* ошибка уже в loadError */
+  }
+};
 
 // Новые - по дате создания (новые сверху); без даты - в конец.
 const createdTs = (k) => (k.createdAt ? new Date(k.createdAt).getTime() || 0 : 0);
@@ -165,22 +156,20 @@ const filteredKeys = computed(() => {
       && !(k.note || '').toLowerCase().includes(q)
       && !k.user.includes(q)) return false;
     if (keyIds.value && !keyIds.value.includes(k.id)) return false;
-    if (selectedTier.value !== 'all' && k.tier !== selectedTier.value) return false;
+    if (selectedKind.value === 'paid' && !isPaid(k)) return false;
+    if (selectedKind.value === 'free' && isPaid(k)) return false;
     // «нет подключений 30+ дней» - не статус ключа, а выборка аналитики.
     if (selectedStatus.value === 'inactive') return isInactive30(k);
-    if (selectedStatus.value !== 'all' && statusOf(k, billingStatus.value) !== selectedStatus.value) return false;
+    if (selectedStatus.value !== 'all' && statusOf(k) !== selectedStatus.value) return false;
     return true;
   });
 
   return [...list].sort((a, b) => {
     if (selectedSort.value === 'name') return (a.name || '￿').localeCompare(b.name || '￿');
     if (selectedSort.value === 'traffic') return b.gb - a.gb;
-    if (selectedSort.value === 'profit') return profitOf(b) - profitOf(a);
+    if (selectedSort.value === 'sold') return (b.sold || 0) - (a.sold || 0);
     if (selectedSort.value === 'last') return daysSinceVisit(a.lastVisit) - daysSinceVisit(b.lastVisit);
-    if (selectedSort.value === 'created') return createdTs(b) - createdTs(a);
-    const ax = a.until ? parseIso(a.until).getTime() : 9e15;
-    const bx = b.until ? parseIso(b.until).getTime() : 9e15;
-    return ax - bx;
+    return createdTs(b) - createdTs(a);
   });
 });
 
@@ -188,7 +177,7 @@ const filteredKeys = computed(() => {
 const countsLine = computed(() => t('pro.table.allKeys', {
   total: keysList.value.length,
   free: freeCount.value,
-  pro: keysList.value.length - freeCount.value,
+  pro: paidCount.value,
 }));
 
 const toggleMenu = (id) => {
@@ -204,18 +193,12 @@ const withKey = (show) => (key) => {
 const openSold = withKey(showDialogSold);
 const openName = withKey(showDialogName);
 const openNote = withKey(showDialogNote);
-const openUpgrade = withKey(showDialogUpgrade);
 
 const openConfirm = (key, kind) => {
   dialogKey.value = key;
   confirmKind.value = kind;
   openMenuId.value = null;
   showDialogConfirm.value = true;
-};
-
-const openPay = () => {
-  openMenuId.value = null;
-  showDialogPay.value = true;
 };
 
 const openCreate = () => {
@@ -261,11 +244,6 @@ const clearFilters = () => {
 const keyRefOf = (key) => (key.name ? t('pro.toasts.keyRef', {name: key.name, user: key.user}) : key.user);
 
 const copyKey = async (key) => {
-  const status = statusOf(key, billingStatus.value);
-  if (status === 'blocked') {
-    toastStore.show(t('pro.toasts.copyBlocked'));
-    return;
-  }
   const protos = availableProtos(key);
   let proto = protoByKey.value[key.id] || key.proto;
   if (protos && !protos.includes(proto)) [proto] = protos;
@@ -289,11 +267,6 @@ const copyKey = async (key) => {
 const restoreKey = async (key) => {
   await proKeysStore.setKeyOff(key.id, false);
   toastStore.show(t('pro.toasts.restored', {user: keyRefOf(key)}));
-};
-
-// Списание и смена тарифа идут внутри диалога; здесь только тост.
-const onUpgraded = (tier) => {
-  toastStore.show(t('pro.toasts.upgraded', {tier: t(`pro.tiers.${tier}.name`)}));
 };
 
 const saveName = async (text) => {
@@ -323,12 +296,5 @@ const confirmAction = async () => {
     toastStore.show(t('pro.toasts.deactivated'));
   }
   showDialogConfirm.value = false;
-};
-
-const payInvoice = async () => {
-  await billingStore.payCurrentInvoice();
-  await proKeysStore.fetchKeys();
-  showDialogPay.value = false;
-  toastStore.show(t('pro.toasts.invoicePaid'));
 };
 </script>

@@ -1,5 +1,5 @@
 <template>
-  <div :class="{'pro-key-card--dead': isDead, 'pro-key-card--blocked': isBlocked}" :data-key-id="keyItem.id" class="pro-key-card">
+  <div :class="{'pro-key-card--dead': isDead}" :data-key-id="keyItem.id" class="pro-key-card">
     <div class="pro-key-card__head">
       <div class="pro-key-card__head-main">
         <div class="pro-key-card__name-row">
@@ -21,16 +21,16 @@
           <span>{{ statusWord }}</span><span class="pro-key-card__status-sep">·</span><span>{{ keyItem.user }}</span>
         </div>
       </div>
-      <div :class="{'pro-key-card__tariff--free': isFree, 'pro-key-card__tariff--muted': isDead || isBlocked}" class="pro-key-card__tariff">
-        {{ tariffLabel }}
+      <div :class="{'pro-key-card__tariff--free': isFree, 'pro-key-card__tariff--muted': isDead}" class="pro-key-card__tariff">
+        {{ kindLabel }}
       </div>
     </div>
 
     <div class="pro-key-card__fields">
       <div class="pro-key-card__field">
-        <div :class="{'pro-key-card__field-label--warn': isWarn}" class="pro-key-card__field-label">{{ untilLabel }}</div>
-        <div :class="{'pro-key-card__field-value--warn': isWarn, 'pro-key-card__field-value--dead': isDead}" class="pro-key-card__field-value">
-          {{ untilText }}
+        <div class="pro-key-card__field-label">{{ isDead ? t('pro.card.disabled') : t('pro.card.issued') }}</div>
+        <div :class="{'pro-key-card__field-value--dead': isDead}" class="pro-key-card__field-value">
+          {{ issuedText }}
         </div>
       </div>
       <div class="pro-key-card__field">
@@ -41,53 +41,30 @@
         <div class="pro-key-card__field-label">{{ t('pro.card.traffic') }}</div>
         <div class="pro-key-card__field-value">{{ gbText }}</div>
       </div>
-      <template v-if="!isFree">
-        <div class="pro-key-card__field">
-          <div class="pro-key-card__field-label">{{ purchaseLabel }}</div>
-          <div class="pro-key-card__field-value pro-key-card__field-value--soft">{{ purchaseValue }}</div>
-        </div>
-        <div class="pro-key-card__field">
-          <div class="pro-key-card__field-label">{{ t('pro.card.soldFor') }}</div>
-          <button
-            :class="{'pro-key-card__field-value--muted': !keyItem.sold}"
-            class="pro-key-card__field-value pro-key-card__field-value--clickable"
-            type="button"
-            @click="emit('open-sold', keyItem)"
-          >
-            {{ soldText }}
-          </button>
-        </div>
-        <div class="pro-key-card__field">
-          <div class="pro-key-card__field-label">{{ t('pro.card.profit') }}</div>
-          <div :class="`pro-key-card__field-value--profit-${profitTone}`" class="pro-key-card__field-value pro-key-card__field-value--strong">
-            {{ profitText }}
-          </div>
-        </div>
-      </template>
+      <div class="pro-key-card__field">
+        <div class="pro-key-card__field-label">{{ t('pro.card.soldFor') }}</div>
+        <button
+          :class="{'pro-key-card__field-value--muted': !keyItem.sold}"
+          class="pro-key-card__field-value pro-key-card__field-value--clickable"
+          type="button"
+          @click="emit('open-sold', keyItem)"
+        >
+          {{ soldText }}
+        </button>
+      </div>
     </div>
 
     <ProKeyProtoSwitcher :key-item="keyItem" class="pro-key-card__proto" @copy="emit('copy', keyItem)"/>
-
-    <div v-if="isBlocked" class="pro-key-card__blocked-note">{{ blockedNote }}</div>
 
     <div class="pro-key-card__footer">
       <button v-if="canCopy" class="pro-key-card__copy" type="button" @click="emit('copy', keyItem)">
         {{ copyLabel }}
       </button>
-      <div v-if="isBlocked" class="pro-key-card__copy-blocked">
-        <span class="pro-key-card__copy-blocked-x">✕</span> {{ t('pro.card.copyBlocked') }}
-      </div>
       <div v-if="isDead" class="pro-key-card__dead-actions">
         <button class="pro-key-card__dead-restore" type="button" @click="emit('restore', keyItem)">{{ t('pro.card.restore') }}</button>
         <button class="pro-key-card__dead-delete" type="button" @click="emit('open-confirm', keyItem, 'del')">{{ t('pro.card.delete') }}</button>
       </div>
       <div class="pro-key-card__footer-spacer"></div>
-      <button v-if="isFree && !isDead" class="pro-key-card__upgrade" type="button" @click="emit('open-upgrade', keyItem)">
-        {{ t('pro.card.upgrade') }}
-      </button>
-      <button v-if="isBlocked && !isExpiredBlocked" class="pro-key-card__pay" type="button" @click="emit('open-pay')">
-        {{ t('pro.card.pay') }}
-      </button>
       <button
         v-if="!isDead"
         ref="gearRef"
@@ -101,12 +78,10 @@
       </button>
       <ProKeyMenu
         v-if="menuOpen"
-        :can-upgrade="keyItem.tier !== 'unlim'"
         :copy-label="copyLabel"
         :has-name="hasName"
         :has-note="hasNote"
         :has-sold="Boolean(keyItem.sold)"
-        :is-free="isFree"
         variant="card"
         @close="onMenuClose"
         @copy="emit('copy', keyItem)"
@@ -115,7 +90,6 @@
         @note="emit('open-note', keyItem)"
         @rename="emit('open-name', keyItem)"
         @sold="emit('open-sold', keyItem)"
-        @upgrade="emit('open-upgrade', keyItem)"
       />
     </div>
   </div>
@@ -140,19 +114,17 @@ const props = defineProps({
 
 const emit = defineEmits([
   'copy', 'restore', 'toggle-menu', 'close-menu',
-  'open-sold', 'open-name', 'open-note',
-  'open-upgrade', 'open-confirm', 'open-pay',
+  'open-sold', 'open-name', 'open-note', 'open-confirm',
 ]);
 
 const {t} = useI18n();
 const {
-  status, isFree, isDead, isBlocked, isExpiredBlocked, isWarn,
-  hasName, hasNote, displayName, statusWord, tariffLabel,
-  untilText, untilLabel, lastLabel, gbText, blockedNote,
-  profitText, profitTone, soldText, purchaseLabel, purchaseValue,
+  status, isFree, isDead,
+  hasName, hasNote, displayName, statusWord, kindLabel,
+  issuedText, lastLabel, gbText, soldText,
 } = useProKeyView(toRef(props, 'keyItem'));
 
-const canCopy = computed(() => !isDead.value && !isBlocked.value);
+const canCopy = computed(() => !isDead.value);
 
 // Подпись копирования - по выбранным протоколу и формату (PRO 09).
 const {label: copyLabel} = useProCopyLabel(toRef(props, 'keyItem'));

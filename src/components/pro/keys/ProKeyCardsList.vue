@@ -10,9 +10,7 @@
       @open-confirm="(k, kind) => emit('open-confirm', k, kind)"
       @open-name="(k) => emit('open-name', k)"
       @open-note="(k) => emit('open-note', k)"
-      @open-pay="emit('open-pay')"
       @open-sold="(k) => emit('open-sold', k)"
-      @open-upgrade="(k) => emit('open-upgrade', k)"
       @restore="(k) => emit('restore', k)"
       @toggle-menu="(id) => emit('toggle-menu', id)"
     />
@@ -35,8 +33,7 @@ const props = defineProps({
 
 const emit = defineEmits([
   'copy', 'restore', 'toggle-menu',
-  'open-sold', 'open-name', 'open-note',
-  'open-upgrade', 'open-confirm', 'open-pay',
+  'open-sold', 'open-name', 'open-note', 'open-confirm',
 ]);
 
 const closeMenu = (key) => {

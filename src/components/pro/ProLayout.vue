@@ -7,7 +7,8 @@
   </div>
   <teleport to="#app">
     <ProTour v-if="isTourOpen" @close="closeTour"/>
-    <ProAchievementCard v-if="achievement && !isTourOpen" :id="achievement" @close="dismissAchievement"/>
+    <ProGrowthNotice v-if="achievement === GROWTH_NOTICE_ID && !isTourOpen" @close="dismissAchievement"/>
+    <ProAchievementCard v-else-if="achievement && !isTourOpen" :id="achievement" @close="dismissAchievement"/>
   </teleport>
 </template>
 
@@ -18,18 +19,17 @@ import {storeToRefs} from 'pinia';
 import ProHeader from '@/components/pro/ProHeader.vue';
 import ProTour from '@/components/pro/ProTour.vue';
 import ProAchievementCard from '@/components/pro/ProAchievementCard.vue';
+import ProGrowthNotice from '@/components/pro/ProGrowthNotice.vue';
 import {useProAchievements} from '@/composables/useProAchievements';
+import {GROWTH_NOTICE_ID} from '@/utils/proAchievements';
 import {useProKeysStore} from '@/store/proKeys';
-import {useProBillingStore} from '@/store/proBilling';
 import {safeGetItem, safeSetItem} from '@/utils/safeStorage';
 
 const TOUR_SEEN_KEY = 'isProTourSeen';
 
 const route = useRoute();
 const proKeysStore = useProKeysStore();
-const proBillingStore = useProBillingStore();
 const {isLoaded: keysLoaded} = storeToRefs(proKeysStore);
-const {isLoaded: billingLoaded} = storeToRefs(proBillingStore);
 
 const isTourOpen = ref(false);
 
@@ -45,12 +45,15 @@ const closeTour = () => {
   safeSetItem(TOUR_SEEN_KEY, '1');
 };
 
+// Ключи грузим один раз на вход; ошибку показывает ProKeys (store.loadError),
+// тур не открываем, пока ключницы нет на экране.
 onMounted(async () => {
   if (!keysLoaded.value) {
-    await proKeysStore.fetchKeys();
-  }
-  if (!billingLoaded.value) {
-    await proBillingStore.fetchBilling();
+    try {
+      await proKeysStore.fetchKeys();
+    } catch {
+      return;
+    }
   }
   if (route.name === 'Home' && !safeGetItem(TOUR_SEEN_KEY)) {
     isTourOpen.value = true;

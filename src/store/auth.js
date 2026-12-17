@@ -24,7 +24,12 @@ export const useAuthStore = defineStore('auth', () => {
         const decoded = jwtDecode(token.value);
         profileStore.isVIP = decoded.vip;
         profileStore.urlVIP = decoded.vip_url;
-        profileStore.isPRO = decoded.pro;
+        // PRO claims of the keydesk (PRO_STATE_TRIAL.md 6.1): `pro` boolean,
+        // `pro_state` and `pro_until` strings. Only boolean true switches the
+        // real PRO paths on; older nodes send no `pro_state` at all.
+        profileStore.isPRO = decoded.pro === true;
+        profileStore.proState = typeof decoded.pro_state === 'string' ? decoded.pro_state : '';
+        profileStore.proUntil = typeof decoded.pro_until === 'string' ? decoded.pro_until : '';
         profileStore.urlPRO = decoded.pro_url;
         profileStore.uuid = decoded.sub;
         profileStore.country = typeof decoded.country === 'string' ? decoded.country.toLowerCase() : '';

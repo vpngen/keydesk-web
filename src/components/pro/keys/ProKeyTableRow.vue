@@ -1,6 +1,6 @@
 <template>
   <div
-    :class="{'pro-key-table__row--muted': isDead || isBlocked}"
+    :class="{'pro-key-table__row--muted': isDead}"
     :data-key-id="keyItem.id"
     :title="t('pro.table.expandHint')"
     class="pro-key-table__row"
@@ -24,21 +24,20 @@
       </button>
     </div>
     <div class="pro-key-table__cell">
-      <span :class="{'pro-key-table__tariff--free': isFree, 'pro-key-table__tariff--muted': isDead || isBlocked}" class="pro-key-table__tariff">
-        {{ tariffLabel }}
+      <span :class="{'pro-key-table__tariff--free': isFree, 'pro-key-table__tariff--muted': isDead}" class="pro-key-table__tariff">
+        {{ kindLabel }}
       </span>
     </div>
     <div :class="`pro-key-table__cell--status-${status}`" class="pro-key-table__cell pro-key-table__cell--status">
       <span class="pro-key-table__status-dot"></span>{{ statusWord }}
     </div>
-    <div :class="{'pro-key-table__cell--warn': isWarn, 'pro-key-table__cell--dead': isDead}" class="pro-key-table__cell pro-key-table__cell--mono">
-      {{ untilText }}
+    <div :class="{'pro-key-table__cell--dead': isDead}" class="pro-key-table__cell pro-key-table__cell--mono">
+      {{ issuedText }}
     </div>
     <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--faded">{{ lastLabel }}</div>
     <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--right">{{ gbText }}</div>
     <div class="pro-key-table__cell pro-key-table__cell--right">
       <button
-        v-if="!isFree"
         :class="{'pro-key-table__sold--muted': !keyItem.sold}"
         class="pro-key-table__sold"
         type="button"
@@ -46,16 +45,11 @@
       >
         {{ soldText }}
       </button>
-      <span v-else class="pro-key-table__sold pro-key-table__sold--muted pro-key-table__sold--static">{{ soldText }}</span>
-    </div>
-    <div :class="`pro-key-table__cell--profit-${profitTone}`" class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--right pro-key-table__cell--strong">
-      {{ profitText }}
     </div>
     <div class="pro-key-table__cell pro-key-table__cell--actions">
       <button
-        :aria-label="isBlocked ? t('pro.toasts.copyBlocked') : copyLabel"
-        :class="{'pro-key-table__copy--blocked': isBlocked}"
-        :title="isBlocked ? t('pro.toasts.copyBlocked') : copyLabel"
+        :aria-label="copyLabel"
+        :title="copyLabel"
         class="pro-key-table__copy"
         type="button"
         @click.stop="emit('copy', keyItem)"
@@ -78,11 +72,9 @@
       <ProKeyMenu
         v-if="menuOpen"
         :anchor="gearRef"
-        :can-upgrade="keyItem.tier !== 'unlim'"
         :has-name="hasName"
         :has-note="hasNote"
         :has-sold="Boolean(keyItem.sold)"
-        :is-free="isFree"
         variant="table"
         @close="onMenuClose"
         @deactivate="emit('open-confirm', keyItem, 'off')"
@@ -90,13 +82,12 @@
         @note="emit('open-note', keyItem)"
         @rename="emit('open-name', keyItem)"
         @sold="emit('open-sold', keyItem)"
-        @upgrade="emit('open-upgrade', keyItem)"
       />
     </div>
 
     <div v-if="expanded" class="pro-key-table__expanded" @click.stop>
       <ProKeyProtoSwitcher :key-item="keyItem" class="pro-key-table__proto" @copy="emit('copy', keyItem)">
-        <button v-if="!isDead && !isBlocked" class="pro-key-table__proto-copy" type="button" @click="emit('copy', keyItem)">
+        <button v-if="!isDead" class="pro-key-table__proto-copy" type="button" @click="emit('copy', keyItem)">
           {{ copyLabel }}
         </button>
       </ProKeyProtoSwitcher>
@@ -125,16 +116,14 @@ const props = defineProps({
 
 const emit = defineEmits([
   'copy', 'toggle-menu', 'close-menu', 'toggle-expand',
-  'open-sold', 'open-name', 'open-note',
-  'open-upgrade', 'open-confirm',
+  'open-sold', 'open-name', 'open-note', 'open-confirm',
 ]);
 
 const {t} = useI18n();
 const {
-  status, isFree, isDead, isBlocked, isWarn,
-  hasName, hasNote, displayName, statusWord, tariffLabel,
-  untilText, lastLabel, gbText,
-  profitText, profitTone, soldText,
+  status, isFree, isDead,
+  hasName, hasNote, displayName, statusWord, kindLabel,
+  issuedText, lastLabel, gbText, soldText,
 } = useProKeyView(toRef(props, 'keyItem'));
 
 const gearRef = ref(null);

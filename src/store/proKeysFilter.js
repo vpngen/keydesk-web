@@ -3,9 +3,10 @@ import {ref} from 'vue';
 
 export const useProKeysFilterStore = defineStore('proKeysFilter', () => {
   const filterText = ref('');
-  const selectedTier = ref('all');
+  // Метка ключа: all | free | paid (указана сумма продажи).
+  const selectedKind = ref('all');
   const selectedStatus = ref('all');
-  const selectedSort = ref('until');
+  const selectedSort = ref('created');
   const view = ref('cards');
   // Точная выборка из рекомендации аналитики (список id) - снимается чипом в тулбаре.
   const keyIds = ref(null);
@@ -14,15 +15,15 @@ export const useProKeysFilterStore = defineStore('proKeysFilter', () => {
 
   const reset = () => {
     filterText.value = '';
-    selectedTier.value = 'all';
+    selectedKind.value = 'all';
     selectedStatus.value = 'all';
     keyIds.value = null;
     keyIdsLabel.value = '';
   };
 
   /** Пресеты для диплинков из аналитики («Показать неактивные» и т.п.). */
-  const applyPreset = ({tier = 'all', status = 'all', sort = 'until', text = '', viewMode = 'cards', ids = null, label = ''}) => {
-    selectedTier.value = tier;
+  const applyPreset = ({kind = 'all', status = 'all', sort = 'created', text = '', viewMode = 'cards', ids = null, label = ''}) => {
+    selectedKind.value = kind;
     selectedStatus.value = status;
     selectedSort.value = sort;
     filterText.value = text;
@@ -33,7 +34,7 @@ export const useProKeysFilterStore = defineStore('proKeysFilter', () => {
 
   return {
     filterText,
-    selectedTier,
+    selectedKind,
     selectedStatus,
     selectedSort,
     view,

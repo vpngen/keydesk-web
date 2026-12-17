@@ -44,6 +44,7 @@ import {useProLayout} from "@/composables/useProLayout";
 import {useTheme} from "@/composables/useTheme";
 import {COUNTRY_THEMES} from "@/const/themes";
 import {isDevOrStageHost} from "@/const/api";
+import {demoKnob} from "@/demo";
 import {isConstructionError} from '@/utils/apiErrors';
 
 const route = useRoute();
@@ -61,7 +62,7 @@ const {
 } = storeToRefs(constructionStore);
 
 const isHomePage = computed(() => route.name === 'Home');
-const isVipRequested = computed(() => isDevOrStageHost && route.query.vip === 'true');
+const isVipRequested = computed(() => isDevOrStageHost && (route.query.vip === 'true' || demoKnob('vip') === 'true'));
 const isVipLayout = computed(() => (isVIP.value || isVipRequested.value) && isHomePage.value && !isProLayout.value);
 // Страновое оформление вытесняет VIP-оформление (класс vip и скипетр), сами VIP-ключи остаются.
 const isVipSkin = computed(() => isVipLayout.value && !isThemed.value);
