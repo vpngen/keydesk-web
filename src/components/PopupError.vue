@@ -4,26 +4,29 @@
     <div class="popup__alert error">
       <div class="popup__icon-sad-error"/>
       <div class="popup__title error">
-        Похоже что-то пошло не так
+        {{ t('cabinet.popupError.title') }}
       </div>
       <div class="popup__text error">
-        Попробуй обновить страницу и повторить то, что ты делаешь.
+        {{ t('cabinet.popupError.retry') }}
       </div>
       <div class="popup__text error">
 	      <span>
-	        А если все равно не получится - свяжись с нами тут:
+	        {{ t('cabinet.popupError.contactBefore') }}
 	      </span>
         <span>
 	        <a class="popup__error-link" href="https://t.me/vgsup_bot" target="_blank">
-	           VPN Generator Support
+	           {{ t('cabinet.popupError.contactLink') }}
 	        </a>
 	      </span>
         <span>
-	         и расскажи подробно что произошло. Мы поможем:)
+	         {{ t('cabinet.popupError.contactAfter') }}
 	      </span>
       </div>
     </div>
   </div>
 </template>
-<script lang="ts" setup>
+<script setup>
+import {useI18n} from 'vue-i18n';
+
+const {t} = useI18n();
 </script>

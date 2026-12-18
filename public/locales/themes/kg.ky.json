@@ -1,0 +1,15 @@
+{
+  "cabinet": {
+    "profile": {
+      "hello": "Салам, ",
+      "vipKey": "Ак Жол #{n}"
+    },
+    "card": {
+      "lastVisitVip": "Жакында"
+    },
+    "theme": {
+      "kicker": "VPN Generator",
+      "title": "Кыргызстан"
+    }
+  }
+}

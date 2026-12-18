@@ -25,6 +25,7 @@
 
       <a
         :href="personDescLink || undefined"
+        :style="nameStyle"
         :target="personDescLink ? '_blank' : undefined"
         class="kg-card__name"
         rel="noopener"
@@ -142,7 +143,19 @@ const nameParts = computed(() => {
 });
 
 // The VIP card shows "VIP" above the key name; the "#1" of the first key is noise.
-const vipName = computed(() => shownName.value.replace(/\s*#1$/, ''));
+const vipName = computed(() => shownName.value.replace(/\s*[#№]\s*1$/, ''));
+
+// A generated word such as "СООТВЕТСТВУЮЩИЙ" must not break mid-word: the name
+// shrinks until its longest word fits one line of the card (Nataliia, 25.11).
+// Sizes are design px at 1440; the scss multiplies by --width-multiplier.
+const NAME_SIZE = 20;   // regular size, two-word names fit it
+const NAME_FIT = 230;   // name column width / average uppercase glyph width
+const NAME_MIN = 11;
+const nameStyle = computed(() => {
+  const longest = shownName.value.trim().split(/\s+/).reduce((max, word) => Math.max(max, word.length), 0);
+  const size = longest ? Math.min(NAME_SIZE, Math.max(NAME_MIN, Math.floor(NAME_FIT / longest))) : NAME_SIZE;
+  return {'--kg-name-size': String(size)};
+});
 
 const statusName = computed(() => (props.status ? t(`cabinet.userStatus.${props.status}.name`) : ''));
 const statusHint = computed(() => (props.status ? t(`cabinet.userStatus.${props.status}.hint`) : ''));

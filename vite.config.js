@@ -12,7 +12,7 @@ export default defineConfig(({mode}) => {
 
   return {
     base: demo ? './' : '/',
-    define: demo ? {__DEMO_LOCALES__: JSON.stringify({ru: readLocale('ru'), en: readLocale('en')})} : {},
+    define: demo ? {__DEMO_LOCALES__: JSON.stringify({ru: readLocale('ru'), en: readLocale('en'), ky: readLocale('ky')})} : {},
     plugins: [
       vue(),
       createSvgIconsPlugin({

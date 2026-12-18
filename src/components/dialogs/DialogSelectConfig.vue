@@ -31,7 +31,7 @@
             <p>{{ t('cabinet.dialogSelectConfig.vipF3') }}</p>
           </div>
           <div class="dialog-select-config__card-price">
-            <span class="dialog-select-config__card-price-text">€4</span>
+            <span class="dialog-select-config__card-price-text">{{ t('cabinet.dialogSelectConfig.vipPrice') }}</span>
           </div>
           <button class="dialog-select-config__card-button dialog-select-config__card-button--vip" type="button">
             {{ t('cabinet.dialogSelectConfig.choose') }}

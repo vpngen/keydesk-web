@@ -16,23 +16,17 @@
         </RouterLink>
         <HeaderMessage v-if="showMessage" :message="message" @toggle="toggleMessage"/>
         <div class="header__lang">
-          <button
-            :class="{ 'header__lang-btn--active': locale === 'ru' }"
-            class="header__lang-btn"
-            type="button"
-            @click="setLocale('ru')"
-          >
-            {{ t('cabinet.lang.ru') }}
-          </button>
-          <span class="header__lang-separator">|</span>
-          <button
-            :class="{ 'header__lang-btn--active': locale === 'en' }"
-            class="header__lang-btn"
-            type="button"
-            @click="setLocale('en')"
-          >
-            {{ t('cabinet.lang.en') }}
-          </button>
+          <template v-for="(code, i) in langCodes" :key="code">
+            <span v-if="i" class="header__lang-separator">|</span>
+            <button
+              :class="{ 'header__lang-btn--active': locale === code }"
+              class="header__lang-btn"
+              type="button"
+              @click="setLocale(code)"
+            >
+              {{ t(`cabinet.lang.${code}`) }}
+            </button>
+          </template>
         </div>
         <div v-if="token && !isVIP" class="header__vip">
           <button class="header__vip-button" type="button" @click="getVipFromLink">
@@ -50,7 +44,7 @@
 </template>
 
 <script setup>
-import {onMounted, ref} from 'vue'
+import {computed, onMounted, ref} from 'vue'
 import {RouterLink, useRoute} from 'vue-router'
 import axios from "axios";
 import SvgIcon from './SvgIcon.vue';
@@ -73,7 +67,15 @@ const profileStore = useProfileStore();
 const {token} = storeToRefs(authStore);
 const {usersList} = storeToRefs(usersStore);
 const {isVIP, uuid} = storeToRefs(profileStore);
-const {isThemeTextReady} = useTheme();
+const {isThemeTextReady, themeConfig} = useTheme();
+
+// The regular, VIP and PRO headers keep RU | EN; a country skin lists the
+// languages it declares (kg adds Kyrgyz). A locale chosen earlier stays visible.
+const DEFAULT_LANG_CODES = ['ru', 'en'];
+const langCodes = computed(() => {
+  const list = themeConfig.value?.locales?.length ? themeConfig.value.locales : DEFAULT_LANG_CODES;
+  return list.includes(locale.value) ? list : [...list, locale.value];
+});
 
 const message = ref([]);
 const showMessage = ref(false);
