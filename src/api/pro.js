@@ -309,16 +309,16 @@ export async function fetchProAnalytics(keys = []) {
 
 
 /**
- * Сокет-ключи PRO (ключи партнёра): узел сам ходит к партнёру за списком
+ * PRO-ключи PRO (ключи партнёра): узел сам ходит к партнёру за списком
  * товаров и отдаёт только PRO-ключи, браузер партнёра не видит
- * (keydesk GET /pro/socket-keys). Реальный режим только: в моке пусто,
+ * (keydesk GET /pro/network-keys). Реальный режим только: в моке пусто,
  * мок-стенд отдаёт свой список тем же маршрутом.
  * Ключ: {id, kind: basic|unlim, productId, expiresAt, content}.
  */
-export async function fetchProSocketKeys() {
+export async function fetchProNetworkKeys() {
   await ensureToken();
   if (!isRealPro() && !isDevOrStageHost) return [];
-  const r = await withAuthRetry(() => axios.get(`${apiLink}/pro/socket-keys`));
+  const r = await withAuthRetry(() => axios.get(`${apiLink}/pro/network-keys`));
   const keys = Array.isArray(r.data?.keys) ? r.data.keys : [];
   return keys.map((k) => ({
     id: k.id,

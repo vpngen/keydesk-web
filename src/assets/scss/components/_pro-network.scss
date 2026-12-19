@@ -1,0 +1,60 @@
+@use "../mixins/pro";
+@use "../pro-variables" as v;
+
+// PRO keys of the partner in the PRO key desk (ProNetworkKeys.vue): a
+// raised paper panel under the subscription banner, cards in the ledger look,
+// the "get a key" CTA in the toolbar's red.
+.pro-network {
+	margin: 16px 0 24px;
+	border: 1px solid v.$pro-color-ink;
+	border-left: 6px solid v.$pro-color-blue;
+	padding: 18px 20px;
+	background: v.$pro-color-raised;
+
+	&__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 16px;
+	}
+
+	&__title {
+		margin: 0 0 4px;
+		font: 700 18px/1.2 v.$pro-font-sans;
+		color: v.$pro-color-ink;
+	}
+
+	&__hint,
+	&__empty,
+	&__failed {
+		margin: 0;
+		font: 400 13px/1.4 v.$pro-font-narrow;
+		color: v.$pro-color-faded;
+	}
+
+	&__empty,
+	&__failed {
+		margin-top: 12px;
+	}
+
+	&__failed {
+		color: v.$pro-color-red-dark;
+	}
+
+	&__get {
+		@include pro.pro-control-reset;
+		@include pro.pro-cta(v.$pro-color-red);
+
+		padding: 0 18px;
+		height: 40px;
+
+		&:hover {
+			background: v.$pro-color-red-dark;
+		}
+	}
+
+	&__grid {
+		margin-top: 16px;
+	}
+}

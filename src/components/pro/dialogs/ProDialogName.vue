@@ -40,5 +40,6 @@ const emit = defineEmits(['close', 'save']);
 
 const {t} = useI18n();
 
-const text = ref(props.keyItem.name || '');
+// Поле заранее заполнено текущим названием: меткой, а без неё - именем ключа до PRO.
+const text = ref(props.keyItem.name || props.keyItem.user || '');
 </script>

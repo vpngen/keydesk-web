@@ -16,9 +16,14 @@ export function useProKeyView(keyRef) {
   const isFree = computed(() => !paid.value);
   const isDead = computed(() => status.value === 'off');
 
-  const hasName = computed(() => Boolean(keyRef.value.name && keyRef.value.name.trim()));
+  // Название ключа: метка бригадира (PRO), а без неё - имя ключа, которое у
+  // него было до PRO (UserName узла, например «000 Напористый Санчес»), чтобы
+  // при переходе на PRO ключи не теряли имён (Yusup, 2026-12-19). hasLabel -
+  // есть именно метка; hasName - есть что показать.
+  const hasLabel = computed(() => Boolean(keyRef.value.name && keyRef.value.name.trim()));
+  const hasName = computed(() => hasLabel.value || Boolean(keyRef.value.user && keyRef.value.user.trim()));
   const hasNote = computed(() => Boolean(keyRef.value.note && keyRef.value.note.trim()));
-  const displayName = computed(() => (hasName.value ? keyRef.value.name : t('pro.card.unnamed')));
+  const displayName = computed(() => (hasLabel.value ? keyRef.value.name : (keyRef.value.user || t('pro.card.unnamed'))));
 
   const statusWord = computed(() => t(`pro.status.${status.value}`));
   // Метка ключа: Free или платный (указана сумма продажи).
@@ -58,6 +63,7 @@ export function useProKeyView(keyRef) {
     hasName,
     hasNote,
     displayName,
+    hasLabel,
     statusWord,
     kindLabel,
     issuedText,

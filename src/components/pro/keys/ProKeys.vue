@@ -9,14 +9,14 @@
 
     <ProSubscriptionBanner/>
 
-    <ProSocketKeys :error="socketKeysError" :keys="socketKeys" @get="openSocketBot"/>
+    <ProNetworkKeys :error="networkKeysError" :keys="networkKeys" @copy="copyKey" @get="openProChooser"/>
 
     <div v-if="loadError" class="pro-analytics__failed">
       <span>{{ t('pro.loadFailed') }}</span>
       <button class="pro-empty__cta" type="button" @click="retry">{{ t('pro.retry') }}</button>
     </div>
 
-    <ProKeysToolbar v-if="!loadError" @create="openCreate" @socket="openSocketBot"/>
+    <ProKeysToolbar v-if="!loadError" @create="openCreate"/>
 
     <ProKeyCardsList
       v-if="view === 'cards' && filteredKeys.length"
@@ -63,6 +63,13 @@
   </div>
 
   <teleport to="#app">
+    <ProDialogKeyKind
+      v-if="showDialogKind"
+      :tiers="kindTiers"
+      @close="closeKind"
+      @free="chooseFree"
+      @pro="chooseNetwork"
+    />
     <ProDialogCreateKey
       v-if="showDialogCreate"
       @close="closeCreate"
@@ -102,12 +109,13 @@ import {useRoute, useRouter} from 'vue-router';
 import {storeToRefs} from 'pinia';
 import {useI18n} from 'vue-i18n';
 import ProSubscriptionBanner from '@/components/pro/keys/ProSubscriptionBanner.vue';
-import ProSocketKeys from '@/components/pro/keys/ProSocketKeys.vue';
+import ProNetworkKeys from '@/components/pro/keys/ProNetworkKeys.vue';
 import ProKeysToolbar from '@/components/pro/keys/ProKeysToolbar.vue';
 import ProKeyCardsList from '@/components/pro/keys/ProKeyCardsList.vue';
 import ProKeysTable from '@/components/pro/keys/ProKeysTable.vue';
 import ProKeysEmpty from '@/components/pro/keys/ProKeysEmpty.vue';
 import ProPhotoStrip from '@/components/pro/keys/ProPhotoStrip.vue';
+import ProDialogKeyKind from '@/components/pro/dialogs/ProDialogKeyKind.vue';
 import ProDialogCreateKey from '@/components/pro/dialogs/ProDialogCreateKey.vue';
 import ProDialogName from '@/components/pro/dialogs/ProDialogName.vue';
 import ProDialogNote from '@/components/pro/dialogs/ProDialogNote.vue';
@@ -128,27 +136,27 @@ const proKeysStore = useProKeysStore();
 const filterStore = useProKeysFilterStore();
 const toastStore = useProToastStore();
 
-const {keysList, brigadierName, brigadeName, isLoaded, loadError, freeCount, paidCount, protoByKey, formatByKey, socketKeys, socketKeysError} = storeToRefs(proKeysStore);
+const {keysList, brigadierName, brigadeName, isLoaded, loadError, freeCount, paidCount, protoByKey, formatByKey, networkKeys, networkKeysError} = storeToRefs(proKeysStore);
 const {uuid: brigadeRef} = storeToRefs(useProfileStore());
 
-// Сокет-ключи выпускает ministry через бота: deep link несёт id бригады из
-// токена, бот спрашивает вид ключа (PRO_STATE_TRIAL.md 8.8). Список здесь
+// PRO-ключи выпускает ministry через бота: deep link несёт id бригады из
+// токена и вид ключа, выбранный здесь, бот сразу выпускает (PRO_STATE_TRIAL.md 8.8). Список здесь
 // обновляется раз в 10 с, как VIP-ключи в обычной раскладке.
-const openSocketBot = () => {
-  const ref = brigadeRef.value ? `prokey_${brigadeRef.value}` : 'prokey';
+const openNetworkBot = (kind) => {
+  const ref = brigadeRef.value ? `prokey_${brigadeRef.value}_${kind}` : 'prokey';
   window.open(`${GENERATOR_BOT_URL}?start=${ref}`, '_blank');
 };
 
-let socketTimer = null;
+let networkTimer = null;
 
 onMounted(() => {
-  proKeysStore.fetchSocketKeys();
-  socketTimer = setInterval(() => proKeysStore.fetchSocketKeys(), 10000);
+  proKeysStore.fetchNetworkKeys();
+  networkTimer = setInterval(() => proKeysStore.fetchNetworkKeys(), 10000);
 });
 
 onUnmounted(() => {
-  if (socketTimer) clearInterval(socketTimer);
-  socketTimer = null;
+  if (networkTimer) clearInterval(networkTimer);
+  networkTimer = null;
 });
 const {filterText, selectedKind, selectedStatus, selectedSort, view, keyIds} = storeToRefs(filterStore);
 
@@ -191,7 +199,7 @@ const filteredKeys = computed(() => {
   });
 
   return [...list].sort((a, b) => {
-    if (selectedSort.value === 'name') return (a.name || '￿').localeCompare(b.name || '￿');
+    if (selectedSort.value === 'name') return (a.name || a.user || '￿').localeCompare(b.name || b.user || '￿');
     if (selectedSort.value === 'traffic') return b.gb - a.gb;
     if (selectedSort.value === 'sold') return (b.sold || 0) - (a.sold || 0);
     if (selectedSort.value === 'last') return daysSinceVisit(a.lastVisit) - daysSinceVisit(b.lastVisit);
@@ -227,9 +235,36 @@ const openConfirm = (key, kind) => {
   showDialogConfirm.value = true;
 };
 
+// «+ Новый ключ» и пустое состояние: сначала «Какой ключ выдаём?». Free идёт в
+// мастер ключа узла, PRO Basic / Unlim уходят в бота с видом ключа.
+const showDialogKind = ref(false);
+const kindTiers = ref(['free', 'basic', 'unlim']);
+
 const openCreate = () => {
   openMenuId.value = null;
+  kindTiers.value = ['free', 'basic', 'unlim'];
+  showDialogKind.value = true;
+};
+
+// Кнопка в разделе PRO-ключей: только PRO Basic / PRO Unlim.
+const openProChooser = () => {
+  openMenuId.value = null;
+  kindTiers.value = ['basic', 'unlim'];
+  showDialogKind.value = true;
+};
+
+const closeKind = () => {
+  showDialogKind.value = false;
+};
+
+const chooseFree = () => {
+  closeKind();
   showDialogCreate.value = true;
+};
+
+const chooseNetwork = (kind) => {
+  closeKind();
+  openNetworkBot(kind);
 };
 
 const closeCreate = () => {

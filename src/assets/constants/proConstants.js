@@ -38,9 +38,9 @@ export const PRO_GROWTH_NOTICE_KEYS = 100;
 // Бот поддержки PRO (справка, уведомление о росте).
 export const SUPPORT_BOT_URL = 'https://t.me/vpngen_support';
 
-// Бот бригадира: «Сокет-ключ» в PRO-раскладке ведёт в него deep link-ом
+// Бот бригадира: «PRO-ключ» в PRO-раскладке ведёт в него deep link-ом
 // prokey_<id бригады из токена>, ключ выпускает ministry (PRO_STATE_TRIAL.md 8.8).
 export const GENERATOR_BOT_URL = 'https://t.me/vpngeneratorbot';
 
-// Виды сокет-ключей партнёра, как их отдаёт узел (GET /pro/socket-keys).
-export const SOCKET_KEY_KINDS = ['basic', 'unlim'];
+// Виды PRO-ключей партнёра, как их отдаёт узел (GET /pro/network-keys).
+export const NETWORK_KEY_KINDS = ['basic', 'unlim'];

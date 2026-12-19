@@ -15,10 +15,10 @@
       <div class="pro-option__dot"></div>
       <div class="pro-option__main">
         <div class="pro-option__head">
-          <div class="pro-option__name">{{ t(`pro.tiers.${tier}.name`) }}</div>
-          <div class="pro-option__price">{{ t(`pro.tiers.${tier}.price`) }}</div>
+          <div class="pro-option__name">{{ t(`${scope}.${tier}.name`) }}</div>
+          <div class="pro-option__price">{{ t(`${scope}.${tier}.price`) }}</div>
         </div>
-        <div class="pro-option__desc">{{ t(`pro.tiers.${tier}.desc`) }}</div>
+        <div class="pro-option__desc">{{ t(`${scope}.${tier}.desc`) }}</div>
       </div>
     </div>
   </div>
@@ -44,6 +44,11 @@ defineProps({
   keyLine: {
     type: String,
     default: '',
+  },
+  // Раздел локали с name / price / desc для каждого пункта.
+  scope: {
+    type: String,
+    default: 'pro.tiers',
   },
 });
 

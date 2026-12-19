@@ -17,7 +17,7 @@
         <div :class="{'pro-key-table__name--unnamed': !hasName, 'pro-key-table__name--dead': isDead}" :title="displayName" class="pro-key-table__name">
           {{ displayName }}
         </div>
-        <div :title="keyItem.user" class="pro-key-table__user">{{ keyItem.user }}</div>
+        <div v-if="hasLabel" :title="keyItem.user" class="pro-key-table__user">{{ keyItem.user }}</div>
       </div>
       <button v-if="hasNote" :aria-label="t('pro.menu.comment')" :title="t('pro.card.hasNote')" class="pro-key-table__note-icon" type="button" @click.stop="emit('open-note', keyItem)">
         <SvgIcon name="pro-note"/>
@@ -122,7 +122,7 @@ const emit = defineEmits([
 const {t} = useI18n();
 const {
   status, isFree, isDead,
-  hasName, hasNote, displayName, statusWord, kindLabel,
+  hasName, hasLabel, hasNote, displayName, statusWord, kindLabel,
   issuedText, lastLabel, gbText, soldText,
 } = useProKeyView(toRef(props, 'keyItem'));
 

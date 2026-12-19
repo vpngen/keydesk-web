@@ -515,8 +515,7 @@
         "inactive": "no connection {days}+ days",
         "unpriced": "no selling price"
       },
-      "sortSold": "Sort: sale price",
-      "socketKey": "Socket key"
+      "sortSold": "Sort: sale price"
     },
     "card": {
       "unnamed": "unnamed",
@@ -1271,19 +1270,48 @@
     },
     "loadFailed": "Could not load the keys - the node did not answer.",
     "retry": "Retry",
-    "socket": {
-      "title": "Socket keys",
-      "hint": "Keys of the partner network: no node limits, another address. Three come with PRO, one more is issued through the bot.",
-      "empty": "No socket keys yet. They show up here a few seconds after they are issued.",
-      "get": "Get a key in the bot",
-      "show": "Show key",
+    "network": {
+      "title": "PRO keys",
+      "hint": "Keys of the PRO network: no node limits, a separate address. Three come with the subscription, one more can be requested here.",
+      "empty": "No PRO keys yet. They show up here a few seconds after they are issued.",
+      "get": "Get a PRO key",
+      "copy": "Copy key link",
       "kind": {
-        "basic": "Basic",
-        "unlim": "Unlim"
+        "basic": "PRO Basic",
+        "unlim": "PRO Unlim"
+      },
+      "plan": {
+        "basic": "regular speed",
+        "unlim": "no limits"
+      },
+      "fields": {
+        "validUntil": "Valid until",
+        "plan": "Plan"
       },
       "until": "until {date}",
-      "card": "Socket key {n}",
-      "failed": "The socket key list did not load, we will retry in a minute."
+      "card": "{kind} {n}",
+      "failed": "The PRO key list did not load, we will retry in a minute.",
+      "choose": {
+        "question": "Which key are we issuing?",
+        "primary": "Next"
+      },
+      "tiers": {
+        "free": {
+          "name": "Free",
+          "price": "free",
+          "desc": "As before: a key of the brigade node, perpetual, not part of the subscription."
+        },
+        "basic": {
+          "name": "PRO Basic",
+          "price": "with the PRO subscription",
+          "desc": "A key of the PRO network on a separate address, regular speed. Issued through the bot in a minute and shows up here by itself."
+        },
+        "unlim": {
+          "name": "PRO Unlim",
+          "price": "with the PRO subscription",
+          "desc": "A key of the PRO network with no traffic limits. Issued through the bot in a minute and shows up here by itself."
+        }
+      }
     }
   }
 }

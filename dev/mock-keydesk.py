@@ -167,18 +167,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"messages": [], "total": 0})
         if path == "/pro/analytics":
             return self._json(200, analytics())
-        if path == "/pro/socket-keys":
-            # keydesk GET /pro/socket-keys: the node's view of the partner's PRO goods
+        if path == "/pro/network-keys":
+            # keydesk GET /pro/network-keys: the node's view of the partner's PRO goods
             if self.pro_state not in ("trial", "paid"):
-                return self._json(403, {"message": "socket keys are a PRO feature"})
+                return self._json(403, {"message": "network keys are a PRO feature"})
             until = (NOW + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
             return self._json(200, {"keys": [
-                {"id": "mock-socket-1", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": until,
-                 "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocksocketkey1"},
-                {"id": "mock-socket-2", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": until,
-                 "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocksocketkey2"},
-                {"id": "mock-socket-3", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea",
-                 "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocksocketkey3"},
+                {"id": "mock-network-1", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": until,
+                 "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey1"},
+                {"id": "mock-network-2", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": until,
+                 "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey2"},
+                {"id": "mock-network-3", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea",
+                 "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey3"},
             ]})
         return self._json(404, {"message": f"mock: no route for GET {path}"})
 
