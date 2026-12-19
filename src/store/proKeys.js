@@ -77,6 +77,12 @@ export const useProKeysStore = defineStore('proKeys', () => {
     return key;
   };
 
+  /** Название PRO-ключа сети (хранит узел); в списке обновляем сразу. */
+  const renameNetworkKey = async (id, label) => {
+    await proApi.renameProNetworkKey(id, label);
+    networkKeys.value = networkKeys.value.map((k) => (k.id === id ? {...k, label} : k));
+  };
+
   /** Название / комментарий / «продал за». */
   const patchKeyMeta = async (id, fields) => {
     await proApi.patchProKeyMeta(id, fields);
@@ -118,6 +124,7 @@ export const useProKeysStore = defineStore('proKeys', () => {
     networkKeysError,
     fetchNetworkKeys,
     patchKeyMeta,
+    renameNetworkKey,
     setKeyOff,
     removeKey,
     setKeyProto,

@@ -545,7 +545,7 @@
       "actions": "Key actions",
       "blockedNote": "Switched off because of an unpaid invoice.",
       "expiredNote": "Next month's charge didn't go through - the key turns back on after a successful payment.",
-      "noStoredKey": "The access string is only stored for keys created under PRO. Reissue the key to get one.",
+      "noStoredKey": "Only keys issued after the switch to PRO keep their access string. This key is older and its string cannot be recovered: issue a new key if you need a link.",
       "copyValue": "Copy",
       "boughtOn": "Bought {date}",
       "bought": "Bought",
@@ -1281,10 +1281,8 @@
         "unlim": "no limits"
       },
       "fields": {
-        "validUntil": "Valid until",
         "plan": "Plan"
       },
-      "until": "until {date}",
       "card": "{kind} {n}",
       "choose": {
         "question": "Which key are we issuing?",

@@ -13,6 +13,7 @@ import axios from 'axios';
 import {readDemoSettings} from './index';
 
 const USERS_KEY = 'keydeskDemo.users.v1';
+const NETWORK_LABELS_KEY = 'keydeskDemo.networkLabels.v1';
 const MESSAGES_KEY = 'keydeskDemo.messages.v1';
 const BRIGADE_ID = '0b131356-0000-4000-8000-000000000000';
 const VIP_URL = 'https://demo.keydesk.invalid/vip';
@@ -218,14 +219,26 @@ async function handle(config) {
 
   if (method === 'get' && path === '/pro/network-keys') {
     // PRO-ключи партнёрской сети: включённый набор свежей PRO-бригады, три
-    // PRO Unlim на месяц, ссылки выдуманные.
+    // PRO Unlim на месяц, ссылки выдуманные; названия - как на узле, свои.
     if (mode !== 'pro') return respond(config, 403, {message: 'network keys are a PRO feature'});
+    const labels = readJson(NETWORK_LABELS_KEY, {});
     const until = new Date();
     until.setMonth(until.getMonth() + 1);
     const keys = [1, 2, 3].map((n) => ({
       id: `demo-network-${n}`, kind: 'unlim', product_id: '', expires_at: until.toISOString(), content: `https://vpn.works/p/demo-pro-${n}`,
+      label: labels[`demo-network-${n}`] || '',
     }));
     return respond(config, 200, {keys});
+  }
+
+  if (method === 'patch' && path.startsWith('/pro/network-keys/')) {
+    const id = path.slice('/pro/network-keys/'.length);
+    const body = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : (config.data || {});
+    const labels = readJson(NETWORK_LABELS_KEY, {});
+    if (body.label) labels[id] = String(body.label).trim().slice(0, 60);
+    else delete labels[id];
+    writeJson(NETWORK_LABELS_KEY, labels);
+    return respond(config, 200, {id, label: labels[id] || ''});
   }
 
   if (method === 'get' && path === '/user') {

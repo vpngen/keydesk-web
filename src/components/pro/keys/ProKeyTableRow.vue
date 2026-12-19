@@ -14,10 +14,20 @@
     </div>
     <div class="pro-key-table__cell pro-key-table__cell--name">
       <div class="pro-key-table__name-block">
-        <div :class="{'pro-key-table__name--unnamed': !hasName, 'pro-key-table__name--dead': isDead}" :title="displayName" class="pro-key-table__name">
+        <button
+          v-if="partner"
+          :title="hasName ? t('pro.menu.rename') : t('pro.menu.addName')"
+          class="pro-key-table__name pro-key-table__name--button"
+          type="button"
+          @click.stop="emit('open-name', keyItem)"
+        >
+          {{ hasName ? keyItem.name : keyItem.defaultName }}
+        </button>
+        <div v-else :class="{'pro-key-table__name--unnamed': !hasName, 'pro-key-table__name--dead': isDead}" :title="displayName" class="pro-key-table__name">
           {{ displayName }}
         </div>
-        <div v-if="keyItem.user" :title="keyItem.user" class="pro-key-table__user">{{ keyItem.user }}</div>
+        <div v-if="partner && hasName" class="pro-key-table__user">{{ keyItem.defaultName }}</div>
+        <div v-else-if="keyItem.user" :title="keyItem.user" class="pro-key-table__user">{{ keyItem.user }}</div>
       </div>
       <button v-if="hasNote && !partner" :aria-label="t('pro.menu.comment')" :title="t('pro.card.hasNote')" class="pro-key-table__note-icon" type="button" @click.stop="emit('open-note', keyItem)">
         <SvgIcon name="pro-note"/>
@@ -35,8 +45,8 @@
     <div v-else :class="`pro-key-table__cell--status-${status}`" class="pro-key-table__cell pro-key-table__cell--status">
       <span class="pro-key-table__status-dot"></span>{{ statusWord }}
     </div>
-    <!-- PRO-ключ сети: вместо даты выпуска - срок действия, визитов и трафика узел не видит. -->
-    <div v-if="partner" class="pro-key-table__cell pro-key-table__cell--mono">{{ untilText || '—' }}</div>
+    <!-- PRO-ключ сети: дат, визитов и трафика узел не видит, срок живёт в счетах. -->
+    <div v-if="partner" class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--faded">—</div>
     <div v-else :class="{'pro-key-table__cell--dead': isDead}" class="pro-key-table__cell pro-key-table__cell--mono">
       {{ issuedText }}
     </div>
@@ -113,7 +123,6 @@ import ProKeyProtoSwitcher from '@/components/pro/keys/ProKeyProtoSwitcher.vue';
 import ProKeyMenu from '@/components/pro/keys/ProKeyMenu.vue';
 import {useProKeyView} from '@/composables/useProKeyView';
 import {useProCopyLabel} from '@/composables/useProCopyLabel';
-import {formatDate} from '@/utils/proFormat';
 
 const props = defineProps({
   keyItem: {
@@ -153,9 +162,5 @@ const onMenuClose = (reason) => {
 // показываем только номер (или всё имя, если номера нет).
 const userNum = computed(() => (props.keyItem.user || '').match(/^\d+/)?.[0] || props.keyItem.user);
 
-const untilText = computed(() => {
-  if (!props.keyItem.expiresAt) return '';
-  const d = new Date(props.keyItem.expiresAt);
-  return Number.isNaN(d.getTime()) ? '' : formatDate(d);
-});
+
 </script>

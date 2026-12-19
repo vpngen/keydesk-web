@@ -7,9 +7,13 @@
 export function networkKeyCard(key, index, t) {
   return {
     id: `partner-${key.id}`,
+    goodId: key.id,
     num: index + 1,
     user: '',
-    name: t('pro.network.card', {kind: t(`pro.network.kind.${key.kind}`), n: index + 1}),
+    // name - метка бригадира (переименование хранит узел), без неё карточка
+    // показывает порядковое имя defaultName («PRO Unlim 1»).
+    name: key.label || '',
+    defaultName: t('pro.network.card', {kind: t(`pro.network.kind.${key.kind}`), n: index + 1}),
     note: '',
     configs: {link: key.content},
     proto: 'vless',

@@ -78,6 +78,7 @@ def user(name, status, hours_ago, person, desc, link, quota=100.0, sold=0, label
 
 
 WIKI = "https://ru.wikipedia.org/wiki/"
+NETWORK_LABELS = {}
 USERS = [
     user("тест # 1234", "green", 1, "Чингиз Айтматов", "Писатель.", WIKI + "Айтматов,_Чингиз_Торекулович"),
     user("Хитрый Илбирс", "green", 3, "Снежный барс", "Илбирс - снежный барс.", WIKI + "Ирбис"),
@@ -172,14 +173,17 @@ class Handler(BaseHTTPRequestHandler):
             if self.pro_state not in ("trial", "paid"):
                 return self._json(403, {"message": "network keys are a PRO feature"})
             until = (NOW + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
-            return self._json(200, {"keys": [
+            keys = [
                 {"id": "mock-network-1", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": until,
                  "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey1"},
                 {"id": "mock-network-2", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": until,
                  "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey2"},
                 {"id": "mock-network-3", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea",
                  "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey3"},
-            ]})
+            ]
+            for k in keys:
+                k["label"] = NETWORK_LABELS.get(k["id"], "")
+            return self._json(200, {"keys": keys})
         return self._json(404, {"message": f"mock: no route for GET {path}"})
 
     def _body(self):
@@ -211,6 +215,14 @@ class Handler(BaseHTTPRequestHandler):
                     u["Blocked"] = action == "block"
                     return self._json(200, u)
             return self._json(404, {"message": "mock: no such user"})
+        if len(parts) == 3 and parts[0] == "pro" and parts[1] == "network-keys":
+            body = self._body()
+            label = str(body.get("label", "")).strip()[:60]
+            if label:
+                NETWORK_LABELS[parts[2]] = label
+            else:
+                NETWORK_LABELS.pop(parts[2], None)
+            return self._json(200, {"id": parts[2], "label": label})
         return self._json(404, {"message": f"mock: no route for PATCH {path}"})
 
     def do_POST(self):

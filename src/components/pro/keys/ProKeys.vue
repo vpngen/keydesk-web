@@ -220,7 +220,7 @@ const visibleNetworkCards = computed(() => {
   const q = filterText.value.trim().toLowerCase();
   return networkCards.value.filter((c) => {
     if (selectedKind.value !== 'all' && c.kind !== selectedKind.value) return false;
-    return !q || c.name.toLowerCase().includes(q) || c.kind.includes(q);
+    return !q || c.name.toLowerCase().includes(q) || c.defaultName.toLowerCase().includes(q) || c.kind.includes(q);
   });
 });
 
@@ -342,7 +342,8 @@ const restoreKey = async (key) => {
 };
 
 const saveName = async (text) => {
-  await proKeysStore.patchKeyMeta(dialogKey.value.id, {name: text});
+  if (dialogKey.value.partner) await proKeysStore.renameNetworkKey(dialogKey.value.goodId, text);
+  else await proKeysStore.patchKeyMeta(dialogKey.value.id, {name: text});
   showDialogName.value = false;
   toastStore.show(text ? t('pro.toasts.nameSaved') : t('pro.toasts.nameCleared'));
 };

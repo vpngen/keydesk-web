@@ -317,6 +317,8 @@ export async function fetchProAnalytics(keys = []) {
  */
 // Мок-стенд и демо-файл: включённый набор свежей PRO-бригады, три PRO Unlim на
 // месяц, ссылки выдуманные. На узле список приходит только с реального бэкенда.
+const mockNetworkLabels = {};
+
 function mockNetworkKeys() {
   const until = new Date();
   until.setMonth(until.getMonth() + 1);
@@ -326,7 +328,21 @@ function mockNetworkKeys() {
     productId: '',
     expiresAt: until.toISOString(),
     content: `https://vpn.works/p/demo-pro-${n}`,
+    label: mockNetworkLabels[`demo-network-${n}`] || '',
   }));
+}
+
+/**
+ * PATCH /pro/network-keys/{id}: название PRO-ключа сети хранит узел
+ * (brigade.json), пустая строка снимает его.
+ */
+export async function renameProNetworkKey(id, label) {
+  await ensureToken();
+  if (!isRealPro() && !isDevOrStageHost) {
+    mockNetworkLabels[id] = label;
+    return;
+  }
+  await withAuthRetry(() => axios.patch(`${apiLink}/pro/network-keys/${encodeURIComponent(id)}`, {label}));
 }
 
 export async function fetchProNetworkKeys() {
@@ -337,6 +353,7 @@ export async function fetchProNetworkKeys() {
   return keys.map((k) => ({
     id: k.id,
     kind: k.kind === 'unlim' ? 'unlim' : 'basic',
+    label: k.label || '',
     productId: k.product_id || '',
     expiresAt: k.expires_at || '',
     content: k.content || '',

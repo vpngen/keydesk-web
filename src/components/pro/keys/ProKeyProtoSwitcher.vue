@@ -30,7 +30,7 @@
       <div :title="value" class="pro-proto__value">{{ value }}</div>
       <button :aria-label="copyLabel" :title="copyLabel" class="pro-proto__copy" type="button" @click.stop="emit('copy')">⧉</button>
     </div>
-    <div v-else class="pro-proto__value pro-proto__value--empty">{{ t('pro.card.noStoredKey') }}</div>
+    <div v-else :title="t('pro.card.noStoredKey')" class="pro-proto__value pro-proto__value--empty">{{ t('pro.card.noStoredKey') }}</div>
     <slot/>
   </div>
 </template>

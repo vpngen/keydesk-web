@@ -1,7 +1,7 @@
 <template>
   <ProDialog
     :primary-label="t('pro.dialogs.common.save')"
-    :title="`${t('pro.dialogs.name.title')} · ${keyItem.user}`"
+    :title="`${t('pro.dialogs.name.title')} · ${keyItem.user || keyItem.defaultName || ''}`"
     @close="emit('close')"
     @primary="emit('save', text.trim())"
   >

@@ -63,6 +63,15 @@
 		color: v.$pro-color-faded;
 	}
 
+	// Пояснение «строки доступа нет» - целиком, с переносами: обрезанная
+	// строка без подсказки ничего не объясняла (Yusup, 2026-12-19).
+	&__value--empty {
+		overflow: visible;
+		font: 400 12px/1.4 v.$pro-font-sans;
+		white-space: normal;
+		text-overflow: clip;
+	}
+
 	&__copy {
 		@include pro.pro-control-reset;
 
