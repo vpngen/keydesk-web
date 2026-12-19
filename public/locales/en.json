@@ -515,7 +515,8 @@
         "inactive": "no connection {days}+ days",
         "unpriced": "no selling price"
       },
-      "sortSold": "Sort: sale price"
+      "sortSold": "Sort: sale price",
+      "socketKey": "Socket key"
     },
     "card": {
       "unnamed": "unnamed",
@@ -1269,6 +1270,20 @@
       "paid": "Paid"
     },
     "loadFailed": "Could not load the keys - the node did not answer.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "socket": {
+      "title": "Socket keys",
+      "hint": "Keys of the partner network: no node limits, another address. Three come with PRO, one more is issued through the bot.",
+      "empty": "No socket keys yet. They show up here a few seconds after they are issued.",
+      "get": "Get a key in the bot",
+      "show": "Show key",
+      "kind": {
+        "basic": "Basic",
+        "unlim": "Unlim"
+      },
+      "until": "until {date}",
+      "card": "Socket key {n}",
+      "failed": "The socket key list did not load, we will retry in a minute."
+    }
   }
 }

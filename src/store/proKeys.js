@@ -17,6 +17,10 @@ export const useProKeysStore = defineStore('proKeys', () => {
   const formatByKey = ref({});
   let nextNum = 40;
 
+  // Сокет-ключи партнёра (PRO): отдельный список, опрашивается узлом.
+  const socketKeys = ref([]);
+  const socketKeysError = ref(null);
+
   const paidCount = computed(() => paidKeys(keysList.value).length);
   const freeCount = computed(() => keysList.value.length - paidCount.value);
 
@@ -37,6 +41,16 @@ export const useProKeysStore = defineStore('proKeys', () => {
       console.error(error);
       loadError.value = error;
       throw error;
+    }
+  };
+
+  /** Сокет-ключи партнёра: ошибка не ломает ключницу, список остаётся прежним. */
+  const fetchSocketKeys = async () => {
+    try {
+      socketKeys.value = await proApi.fetchProSocketKeys();
+      socketKeysError.value = null;
+    } catch (error) {
+      socketKeysError.value = error;
     }
   };
 
@@ -100,6 +114,9 @@ export const useProKeysStore = defineStore('proKeys', () => {
     freeCount,
     fetchKeys,
     createKey,
+    socketKeys,
+    socketKeysError,
+    fetchSocketKeys,
     patchKeyMeta,
     setKeyOff,
     removeKey,

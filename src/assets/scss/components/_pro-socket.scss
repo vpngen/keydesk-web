@@ -1,0 +1,116 @@
+@use "../mixins/pro";
+@use "../pro-variables" as v;
+
+// Socket keys of the partner in the PRO key desk (ProSocketKeys.vue): a
+// raised paper panel under the subscription banner, cards in the ledger look,
+// the "get a key" CTA in the toolbar's red.
+.pro-socket {
+	margin: 16px 0 24px;
+	padding: 18px 20px;
+	border: 1px solid v.$pro-color-ink;
+	border-left: 6px solid v.$pro-color-blue;
+	background: v.$pro-color-raised;
+
+	&__head {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 16px;
+		flex-wrap: wrap;
+	}
+
+	&__title {
+		margin: 0 0 4px;
+		font: 700 18px/1.2 v.$pro-font-sans;
+		color: v.$pro-color-ink;
+	}
+
+	&__hint,
+	&__empty,
+	&__failed {
+		margin: 0;
+		font: 400 13px/1.4 v.$pro-font-narrow;
+		color: v.$pro-color-faded;
+	}
+
+	&__empty,
+	&__failed {
+		margin-top: 12px;
+	}
+
+	&__failed {
+		color: v.$pro-color-red-dark;
+	}
+
+	&__get {
+		@include pro.pro-control-reset;
+		@include pro.pro-cta(v.$pro-color-red);
+
+		padding: 0 18px;
+		height: 40px;
+
+		&:hover {
+			background: v.$pro-color-red-dark;
+		}
+	}
+
+	&__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+		gap: 12px;
+		margin-top: 16px;
+	}
+
+	&__card {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 14px;
+		border: 1px solid v.$pro-color-hairline;
+		background: v.$pro-color-card;
+		box-shadow: 3px 3px 0 v.$pro-color-shade;
+	}
+
+	&__card-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		font: 400 11px/1 v.$pro-font-narrow;
+		color: v.$pro-color-muted;
+	}
+
+	&__kind {
+		padding: 3px 8px;
+		border: 1px solid v.$pro-color-ink;
+		font: 700 10px/1 v.$pro-font-narrow;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: v.$pro-color-ink;
+		background: v.$pro-color-tint-blue;
+
+		&--unlim {
+			background: v.$pro-color-tint-amber;
+		}
+	}
+
+	&__card-name {
+		font: 700 15px/1.2 v.$pro-font-sans;
+		color: v.$pro-color-ink;
+	}
+
+	&__show {
+		@include pro.pro-control-reset;
+
+		height: 36px;
+		border: 1px solid v.$pro-color-ink;
+		font: 700 12px/1 v.$pro-font-narrow;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: v.$pro-color-ink;
+		background: v.$pro-color-paper;
+
+		&:hover {
+			background: v.$pro-color-hover;
+		}
+	}
+}

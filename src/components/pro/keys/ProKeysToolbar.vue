@@ -50,6 +50,9 @@
         <SvgIcon name="pro-view-table"/> {{ t('pro.toolbar.table') }}
       </button>
     </div>
+    <button class="pro-toolbar__create pro-toolbar__create--socket" type="button" @click="emit('socket')">
+      {{ t('pro.toolbar.socketKey') }}
+    </button>
     <button class="pro-toolbar__create" data-tour="new-key" type="button" @click="emit('create')">
       + {{ t('pro.toolbar.newKey') }}
     </button>
@@ -62,7 +65,7 @@ import {useI18n} from 'vue-i18n';
 import SvgIcon from '@/components/SvgIcon.vue';
 import {useProKeysFilterStore} from '@/store/proKeysFilter';
 
-const emit = defineEmits(['create']);
+const emit = defineEmits(['create', 'socket']);
 
 const {t} = useI18n();
 const filterStore = useProKeysFilterStore();

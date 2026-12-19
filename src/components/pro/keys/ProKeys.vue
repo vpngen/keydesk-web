@@ -9,12 +9,14 @@
 
     <ProSubscriptionBanner/>
 
+    <ProSocketKeys :error="socketKeysError" :keys="socketKeys" @get="openSocketBot"/>
+
     <div v-if="loadError" class="pro-analytics__failed">
       <span>{{ t('pro.loadFailed') }}</span>
       <button class="pro-empty__cta" type="button" @click="retry">{{ t('pro.retry') }}</button>
     </div>
 
-    <ProKeysToolbar v-if="!loadError" @create="openCreate"/>
+    <ProKeysToolbar v-if="!loadError" @create="openCreate" @socket="openSocketBot"/>
 
     <ProKeyCardsList
       v-if="view === 'cards' && filteredKeys.length"
@@ -95,11 +97,12 @@
 </template>
 
 <script setup>
-import {computed, nextTick, onMounted, ref} from 'vue';
+import {computed, nextTick, onMounted, onUnmounted, ref} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import {storeToRefs} from 'pinia';
 import {useI18n} from 'vue-i18n';
 import ProSubscriptionBanner from '@/components/pro/keys/ProSubscriptionBanner.vue';
+import ProSocketKeys from '@/components/pro/keys/ProSocketKeys.vue';
 import ProKeysToolbar from '@/components/pro/keys/ProKeysToolbar.vue';
 import ProKeyCardsList from '@/components/pro/keys/ProKeyCardsList.vue';
 import ProKeysTable from '@/components/pro/keys/ProKeysTable.vue';
@@ -113,6 +116,8 @@ import ProDialogConfirm from '@/components/pro/dialogs/ProDialogConfirm.vue';
 import {useProKeysStore} from '@/store/proKeys';
 import {useProKeysFilterStore} from '@/store/proKeysFilter';
 import {useProToastStore} from '@/store/proToast';
+import {useProfileStore} from '@/store/profile';
+import {GENERATOR_BOT_URL} from '@/assets/constants/proConstants';
 import {statusOf, isPaid, accessString, availableProtos, defaultFormat, isInactive30} from '@/utils/proKeys';
 import {daysSinceVisit} from '@/utils/proFormat';
 
@@ -123,7 +128,28 @@ const proKeysStore = useProKeysStore();
 const filterStore = useProKeysFilterStore();
 const toastStore = useProToastStore();
 
-const {keysList, brigadierName, brigadeName, isLoaded, loadError, freeCount, paidCount, protoByKey, formatByKey} = storeToRefs(proKeysStore);
+const {keysList, brigadierName, brigadeName, isLoaded, loadError, freeCount, paidCount, protoByKey, formatByKey, socketKeys, socketKeysError} = storeToRefs(proKeysStore);
+const {uuid: brigadeRef} = storeToRefs(useProfileStore());
+
+// Сокет-ключи выпускает ministry через бота: deep link несёт id бригады из
+// токена, бот спрашивает вид ключа (PRO_STATE_TRIAL.md 8.8). Список здесь
+// обновляется раз в 10 с, как VIP-ключи в обычной раскладке.
+const openSocketBot = () => {
+  const ref = brigadeRef.value ? `prokey_${brigadeRef.value}` : 'prokey';
+  window.open(`${GENERATOR_BOT_URL}?start=${ref}`, '_blank');
+};
+
+let socketTimer = null;
+
+onMounted(() => {
+  proKeysStore.fetchSocketKeys();
+  socketTimer = setInterval(() => proKeysStore.fetchSocketKeys(), 10000);
+});
+
+onUnmounted(() => {
+  if (socketTimer) clearInterval(socketTimer);
+  socketTimer = null;
+});
 const {filterText, selectedKind, selectedStatus, selectedSort, view, keyIds} = storeToRefs(filterStore);
 
 const openMenuId = ref(null);
