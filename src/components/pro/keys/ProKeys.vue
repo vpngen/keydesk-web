@@ -3,13 +3,11 @@
     <div class="pro-keys__greeting">
       <h1 class="pro-keys__headline">{{ t('pro.header.greeting', {name: brigadierName || t('pro.header.brigadier')}) }}</h1>
       <div class="pro-keys__subline">
-        <template v-if="brigadeName">{{ t('pro.header.brigade', {name: brigadeName}) }} · </template>{{ t('pro.plurals.keys', keysList.length) }}
+        <template v-if="brigadeName">{{ t('pro.header.brigade', {name: brigadeName}) }} · </template>{{ t('pro.plurals.keys', keysList.length + networkKeys.length) }}
       </div>
     </div>
 
     <ProSubscriptionBanner/>
-
-    <ProNetworkKeys :error="networkKeysError" :keys="networkKeys" @copy="copyKey" @get="openProChooser"/>
 
     <div v-if="loadError" class="pro-analytics__failed">
       <span>{{ t('pro.loadFailed') }}</span>
@@ -19,8 +17,8 @@
     <ProKeysToolbar v-if="!loadError" @create="openCreate"/>
 
     <ProKeyCardsList
-      v-if="view === 'cards' && filteredKeys.length"
-      :keys="filteredKeys"
+      v-if="view === 'cards' && displayKeys.length"
+      :keys="displayKeys"
       :open-menu-id="openMenuId"
       @copy="copyKey"
       @open-confirm="openConfirm"
@@ -32,8 +30,8 @@
     />
 
     <ProKeysTable
-      v-if="view === 'table' && filteredKeys.length"
-      :keys="filteredKeys"
+      v-if="view === 'table' && displayKeys.length"
+      :keys="displayKeys"
       :open-menu-id="openMenuId"
       @copy="copyKey"
       @open-confirm="openConfirm"
@@ -45,7 +43,7 @@
     />
 
     <ProKeysEmpty
-      v-if="isLoaded && !filteredKeys.length"
+      v-if="isLoaded && !displayKeys.length"
       :has-keys="keysList.length > 0"
       :has-search="Boolean(filterText.trim())"
       :paid-filter="selectedKind === 'paid'"
@@ -56,7 +54,7 @@
 
     <ProPhotoStrip/>
 
-    <div v-if="filteredKeys.length" class="pro-keys__footer">
+    <div v-if="displayKeys.length" class="pro-keys__footer">
       <div>{{ countsLine }}</div>
       <div>VPN Generator · {{ new Date().getFullYear() }}</div>
     </div>
@@ -109,7 +107,6 @@ import {useRoute, useRouter} from 'vue-router';
 import {storeToRefs} from 'pinia';
 import {useI18n} from 'vue-i18n';
 import ProSubscriptionBanner from '@/components/pro/keys/ProSubscriptionBanner.vue';
-import ProNetworkKeys from '@/components/pro/keys/ProNetworkKeys.vue';
 import ProKeysToolbar from '@/components/pro/keys/ProKeysToolbar.vue';
 import ProKeyCardsList from '@/components/pro/keys/ProKeyCardsList.vue';
 import ProKeysTable from '@/components/pro/keys/ProKeysTable.vue';
@@ -122,6 +119,7 @@ import ProDialogNote from '@/components/pro/dialogs/ProDialogNote.vue';
 import ProDialogSold from '@/components/pro/dialogs/ProDialogSold.vue';
 import ProDialogConfirm from '@/components/pro/dialogs/ProDialogConfirm.vue';
 import {useProKeysStore} from '@/store/proKeys';
+import {networkKeyCard} from '@/utils/proNetworkKeys';
 import {useProKeysFilterStore} from '@/store/proKeysFilter';
 import {useProToastStore} from '@/store/proToast';
 import {useProfileStore} from '@/store/profile';
@@ -136,7 +134,7 @@ const proKeysStore = useProKeysStore();
 const filterStore = useProKeysFilterStore();
 const toastStore = useProToastStore();
 
-const {keysList, brigadierName, brigadeName, isLoaded, loadError, freeCount, paidCount, protoByKey, formatByKey, networkKeys, networkKeysError} = storeToRefs(proKeysStore);
+const {keysList, brigadierName, brigadeName, isLoaded, loadError, freeCount, paidCount, protoByKey, formatByKey, networkKeys} = storeToRefs(proKeysStore);
 const {uuid: brigadeRef} = storeToRefs(useProfileStore());
 
 // PRO-ключи выпускает ministry через бота: deep link несёт id бригады из
@@ -192,6 +190,8 @@ const filteredKeys = computed(() => {
     if (keyIds.value && !keyIds.value.includes(k.id)) return false;
     if (selectedKind.value === 'paid' && !isPaid(k)) return false;
     if (selectedKind.value === 'free' && isPaid(k)) return false;
+    // PRO Basic / PRO Unlim - виды ключей PRO-сети, ключей узла среди них нет.
+    if (selectedKind.value === 'basic' || selectedKind.value === 'unlim') return false;
     // «нет подключений 30+ дней» - не статус ключа, а выборка аналитики.
     if (selectedStatus.value === 'inactive') return isInactive30(k);
     if (selectedStatus.value !== 'all' && statusOf(k) !== selectedStatus.value) return false;
@@ -199,7 +199,7 @@ const filteredKeys = computed(() => {
   });
 
   return [...list].sort((a, b) => {
-    if (selectedSort.value === 'name') return (a.name || a.user || '￿').localeCompare(b.name || b.user || '￿');
+    if (selectedSort.value === 'name') return (a.name || '￿').localeCompare(b.name || '￿');
     if (selectedSort.value === 'traffic') return b.gb - a.gb;
     if (selectedSort.value === 'sold') return (b.sold || 0) - (a.sold || 0);
     if (selectedSort.value === 'last') return daysSinceVisit(a.lastVisit) - daysSinceVisit(b.lastVisit);
@@ -208,8 +208,26 @@ const filteredKeys = computed(() => {
 });
 
 // Подвал страницы: числа по всей ключнице, явно подписанные как общие.
+// PRO-ключи партнёрской сети в общей сетке, всегда первыми (как VIP-ключи в
+// обычной раскладке). Поиск - по названию и виду, фильтр типа - по виду,
+// статус у них всегда «работает»; выборка аналитики по id их не содержит.
+const networkCards = computed(() => networkKeys.value.map((key, index) => networkKeyCard(key, index, t)));
+
+const visibleNetworkCards = computed(() => {
+  if (keyIds.value) return [];
+  if (selectedKind.value === 'free' || selectedKind.value === 'paid') return [];
+  if (selectedStatus.value !== 'all' && selectedStatus.value !== 'ok') return [];
+  const q = filterText.value.trim().toLowerCase();
+  return networkCards.value.filter((c) => {
+    if (selectedKind.value !== 'all' && c.kind !== selectedKind.value) return false;
+    return !q || c.name.toLowerCase().includes(q) || c.kind.includes(q);
+  });
+});
+
+const displayKeys = computed(() => [...visibleNetworkCards.value, ...filteredKeys.value]);
+
 const countsLine = computed(() => t('pro.table.allKeys', {
-  total: keysList.value.length,
+  total: keysList.value.length + networkKeys.value.length,
   free: freeCount.value,
   pro: paidCount.value,
 }));
@@ -243,13 +261,6 @@ const kindTiers = ref(['free', 'basic', 'unlim']);
 const openCreate = () => {
   openMenuId.value = null;
   kindTiers.value = ['free', 'basic', 'unlim'];
-  showDialogKind.value = true;
-};
-
-// Кнопка в разделе PRO-ключей: только PRO Basic / PRO Unlim.
-const openProChooser = () => {
-  openMenuId.value = null;
-  kindTiers.value = ['basic', 'unlim'];
   showDialogKind.value = true;
 };
 

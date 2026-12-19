@@ -5,6 +5,7 @@
       :key="key.id"
       :key-item="key"
       :menu-open="openMenuId === key.id"
+      :partner="key.partner === true"
       @close-menu="closeMenu"
       @copy="(k) => emit('copy', k)"
       @open-confirm="(k, kind) => emit('open-confirm', k, kind)"

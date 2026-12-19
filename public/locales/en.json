@@ -705,7 +705,7 @@
         "tip": "See what's happening with paid users in the current billing period: how many are active, how many joined and how many stopped paying.",
         "active": "active now",
         "new": "New this period",
-        "newTip": "Users who became paid users for the first time during this billing period. Switching from Basic to Unlim doesn't count as a new user.",
+        "newTip": "Users who became paid users for the first time during this billing period.",
         "stopped": "Stopped paying",
         "stoppedTip": "Users who didn't renew their paid key for the next billing period.",
         "net": "Net growth",
@@ -859,8 +859,8 @@
       },
       "faq": {
         "i1": {
-          "q": "How is Pro Basic different from Pro Unlim?",
-          "a": "Pro Basic works with the base speed and traffic limits, like regular keys. Pro Unlim has no traffic limits and comes with extended quotas. Both plans are billed monthly."
+          "q": "How is PRO Basic different from PRO Unlim?",
+          "a": "These are keys of the PRO network: issued on a separate address, independent of the brigade node. PRO Basic runs at regular speed, PRO Unlim has no traffic limits. Three PRO keys come with the subscription, one more can be requested via “+ New key”."
         },
         "i2": {
           "q": "What happens to Free keys?",
@@ -872,15 +872,15 @@
         },
         "i4": {
           "q": "What if I don't pay on time?",
-          "a": "There is a week of grace. If the invoice is still unpaid after it, all paid keys are revoked and the brigade becomes a regular one - without PRO. Free keys keep working."
+          "a": "There are five days of grace. If the invoice is still unpaid after them, all PRO keys are revoked and the brigade becomes a regular one - without PRO. Free keys keep working."
         },
         "i5": {
           "q": "How is switching a key off different from deleting it?",
           "a": "A switched-off key is kept and can become active again. A deleted key cannot be restored - a new one has to be created instead."
         },
         "i6": {
-          "q": "Can a Free key be moved to Pro?",
-          "a": "Yes, via “Upgrade” in the card menu: pick a plan, the key moves to it at once and the difference goes on the monthly invoice. The key stays the same - no need to re-add it to the VPN client."
+          "q": "Can a Free key be moved to PRO?",
+          "a": "No, a node key stays a node key. Give the user a PRO key instead: “+ New key”, PRO Basic or PRO Unlim - it shows up in the PRO keys section, and the old Free key can be switched off."
         },
         "i7": {
           "q": "VLESS, Outline or Gate 19 - which one?",
@@ -1271,10 +1271,6 @@
     "loadFailed": "Could not load the keys - the node did not answer.",
     "retry": "Retry",
     "network": {
-      "title": "PRO keys",
-      "hint": "Keys of the PRO network: no node limits, a separate address. Three come with the subscription, one more can be requested here.",
-      "empty": "No PRO keys yet. They show up here a few seconds after they are issued.",
-      "get": "Get a PRO key",
       "copy": "Copy key link",
       "kind": {
         "basic": "PRO Basic",
@@ -1290,7 +1286,6 @@
       },
       "until": "until {date}",
       "card": "{kind} {n}",
-      "failed": "The PRO key list did not load, we will retry in a minute.",
       "choose": {
         "question": "Which key are we issuing?",
         "primary": "Next"

@@ -1,0 +1,26 @@
+// PRO-ключи партнёрской сети (store/proKeys networkKeys) в виде элемента
+// общей сетки ключей: та же карточка и строка таблицы, что у ключей узла, в
+// режиме partner (без переименования, заметки, цены и меню). Ссылка на
+// страницу ключа лежит в configs.link, так что блок доступа и копирование
+// работают как у обычного ключа. В списке они всегда первые, как VIP-ключи в
+// обычной раскладке.
+export function networkKeyCard(key, index, t) {
+  return {
+    id: `partner-${key.id}`,
+    num: index + 1,
+    user: '',
+    name: t('pro.network.card', {kind: t(`pro.network.kind.${key.kind}`), n: index + 1}),
+    note: '',
+    configs: {link: key.content},
+    proto: 'vless',
+    sold: 0,
+    off: false,
+    lastVisit: null,
+    gb: 100000,
+    usedGb: null,
+    createdAt: null,
+    kind: key.kind,
+    expiresAt: key.expiresAt,
+    partner: true,
+  };
+}

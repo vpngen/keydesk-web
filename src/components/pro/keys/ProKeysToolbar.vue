@@ -14,6 +14,8 @@
       <option value="all">{{ t('pro.toolbar.tierAll') }}</option>
       <option value="free">{{ t('pro.toolbar.tierPrefix') }}{{ t('pro.kinds.free') }}</option>
       <option value="paid">{{ t('pro.toolbar.tierPrefix') }}{{ t('pro.kinds.paid') }}</option>
+      <option value="basic">{{ t('pro.toolbar.tierPrefix') }}{{ t('pro.network.kind.basic') }}</option>
+      <option value="unlim">{{ t('pro.toolbar.tierPrefix') }}{{ t('pro.network.kind.unlim') }}</option>
     </select>
     <select v-model="selectedStatus" class="pro-toolbar__select">
       <option value="all">{{ t('pro.toolbar.statusAll') }}</option>

@@ -10,34 +10,42 @@
          строкой под названием, иначе оно налезало на соседнюю ячейку. -->
     <div class="pro-key-table__cell pro-key-table__cell--user">
       <span class="pro-key-table__expand-icon">{{ expanded ? '▾' : '▸' }}</span>
-      <span :title="keyItem.user" class="pro-key-table__user-num">{{ userNum }}</span>
+      <span :title="keyItem.user" class="pro-key-table__user-num">{{ partner ? 'PRO' : userNum }}</span>
     </div>
     <div class="pro-key-table__cell pro-key-table__cell--name">
       <div class="pro-key-table__name-block">
         <div :class="{'pro-key-table__name--unnamed': !hasName, 'pro-key-table__name--dead': isDead}" :title="displayName" class="pro-key-table__name">
           {{ displayName }}
         </div>
-        <div v-if="hasLabel" :title="keyItem.user" class="pro-key-table__user">{{ keyItem.user }}</div>
+        <div v-if="keyItem.user" :title="keyItem.user" class="pro-key-table__user">{{ keyItem.user }}</div>
       </div>
-      <button v-if="hasNote" :aria-label="t('pro.menu.comment')" :title="t('pro.card.hasNote')" class="pro-key-table__note-icon" type="button" @click.stop="emit('open-note', keyItem)">
+      <button v-if="hasNote && !partner" :aria-label="t('pro.menu.comment')" :title="t('pro.card.hasNote')" class="pro-key-table__note-icon" type="button" @click.stop="emit('open-note', keyItem)">
         <SvgIcon name="pro-note"/>
       </button>
     </div>
     <div class="pro-key-table__cell">
-      <span :class="{'pro-key-table__tariff--free': isFree, 'pro-key-table__tariff--muted': isDead}" class="pro-key-table__tariff">
+      <span v-if="partner" class="pro-key-table__tariff">{{ t(`pro.network.kind.${keyItem.kind}`) }}</span>
+      <span v-else :class="{'pro-key-table__tariff--free': isFree, 'pro-key-table__tariff--muted': isDead}" class="pro-key-table__tariff">
         {{ kindLabel }}
       </span>
     </div>
-    <div :class="`pro-key-table__cell--status-${status}`" class="pro-key-table__cell pro-key-table__cell--status">
+    <div v-if="partner" class="pro-key-table__cell pro-key-table__cell--status pro-key-table__cell--status-ok">
+      <span class="pro-key-table__status-dot"></span>{{ t('pro.status.ok') }}
+    </div>
+    <div v-else :class="`pro-key-table__cell--status-${status}`" class="pro-key-table__cell pro-key-table__cell--status">
       <span class="pro-key-table__status-dot"></span>{{ statusWord }}
     </div>
-    <div :class="{'pro-key-table__cell--dead': isDead}" class="pro-key-table__cell pro-key-table__cell--mono">
+    <!-- PRO-ключ сети: вместо даты выпуска - срок действия, визитов и трафика узел не видит. -->
+    <div v-if="partner" class="pro-key-table__cell pro-key-table__cell--mono">{{ untilText || '—' }}</div>
+    <div v-else :class="{'pro-key-table__cell--dead': isDead}" class="pro-key-table__cell pro-key-table__cell--mono">
       {{ issuedText }}
     </div>
-    <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--faded">{{ lastLabel }}</div>
-    <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--right">{{ gbText }}</div>
+    <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--faded">{{ partner ? '—' : lastLabel }}</div>
+    <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--right">{{ partner ? '—' : gbText }}</div>
     <div class="pro-key-table__cell pro-key-table__cell--right">
+      <span v-if="partner" class="pro-key-table__sold pro-key-table__sold--muted">—</span>
       <button
+        v-else
         :class="{'pro-key-table__sold--muted': !keyItem.sold}"
         class="pro-key-table__sold"
         type="button"
@@ -57,6 +65,7 @@
         ⧉
       </button>
       <button
+        v-if="!partner"
         ref="gearRef"
         :aria-label="t('pro.card.actions')"
         :title="t('pro.card.actions')"
@@ -70,7 +79,7 @@
       <!-- Меню позиционируется от шестерёнки (телепорт в #app): его не режет
            прокрутка таблицы, при нехватке места снизу раскрывается вверх. -->
       <ProKeyMenu
-        v-if="menuOpen"
+        v-if="menuOpen && !partner"
         :anchor="gearRef"
         :has-name="hasName"
         :has-note="hasNote"
@@ -104,6 +113,7 @@ import ProKeyProtoSwitcher from '@/components/pro/keys/ProKeyProtoSwitcher.vue';
 import ProKeyMenu from '@/components/pro/keys/ProKeyMenu.vue';
 import {useProKeyView} from '@/composables/useProKeyView';
 import {useProCopyLabel} from '@/composables/useProCopyLabel';
+import {formatDate} from '@/utils/proFormat';
 
 const props = defineProps({
   keyItem: {
@@ -112,6 +122,8 @@ const props = defineProps({
   },
   menuOpen: {type: Boolean},
   expanded: {type: Boolean},
+  // PRO-ключ партнёрской сети (utils/proNetworkKeys): без меню, цены и визитов.
+  partner: {type: Boolean, default: false},
 });
 
 const emit = defineEmits([
@@ -122,7 +134,7 @@ const emit = defineEmits([
 const {t} = useI18n();
 const {
   status, isFree, isDead,
-  hasName, hasLabel, hasNote, displayName, statusWord, kindLabel,
+  hasName, hasNote, displayName, statusWord, kindLabel,
   issuedText, lastLabel, gbText, soldText,
 } = useProKeyView(toRef(props, 'keyItem'));
 
@@ -140,4 +152,10 @@ const onMenuClose = (reason) => {
 // Системные имена keydesk - «095 Беспробудный Маршалл»: в узкой колонке
 // показываем только номер (или всё имя, если номера нет).
 const userNum = computed(() => (props.keyItem.user || '').match(/^\d+/)?.[0] || props.keyItem.user);
+
+const untilText = computed(() => {
+  if (!props.keyItem.expiresAt) return '';
+  const d = new Date(props.keyItem.expiresAt);
+  return Number.isNaN(d.getTime()) ? '' : formatDate(d);
+});
 </script>

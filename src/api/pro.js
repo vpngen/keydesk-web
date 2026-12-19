@@ -315,9 +315,23 @@ export async function fetchProAnalytics(keys = []) {
  * мок-стенд отдаёт свой список тем же маршрутом.
  * Ключ: {id, kind: basic|unlim, productId, expiresAt, content}.
  */
+// Мок-стенд и демо-файл: включённый набор свежей PRO-бригады, три PRO Unlim на
+// месяц, ссылки выдуманные. На узле список приходит только с реального бэкенда.
+function mockNetworkKeys() {
+  const until = new Date();
+  until.setMonth(until.getMonth() + 1);
+  return [1, 2, 3].map((n) => ({
+    id: `demo-network-${n}`,
+    kind: 'unlim',
+    productId: '',
+    expiresAt: until.toISOString(),
+    content: `https://vpn.works/p/demo-pro-${n}`,
+  }));
+}
+
 export async function fetchProNetworkKeys() {
   await ensureToken();
-  if (!isRealPro() && !isDevOrStageHost) return [];
+  if (!isRealPro() && !isDevOrStageHost) return mockNetworkKeys();
   const r = await withAuthRetry(() => axios.get(`${apiLink}/pro/network-keys`));
   const keys = Array.isArray(r.data?.keys) ? r.data.keys : [];
   return keys.map((k) => ({

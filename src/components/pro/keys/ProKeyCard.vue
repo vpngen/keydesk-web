@@ -24,7 +24,7 @@
         </div>
         <div v-else :class="`pro-key-card__status--${status}`" class="pro-key-card__status">
           <span class="pro-key-card__status-dot"></span>
-          <span>{{ statusWord }}</span><template v-if="hasLabel"><span class="pro-key-card__status-sep">·</span><span>{{ keyItem.user }}</span></template>
+          <span>{{ statusWord }}</span><span class="pro-key-card__status-sep">·</span><span>{{ keyItem.user }}</span>
         </div>
       </div>
       <div v-if="partner" class="pro-key-card__tariff">
@@ -145,7 +145,7 @@ const emit = defineEmits([
 const {t} = useI18n();
 const {
   status, isFree, isDead,
-  hasName, hasLabel, hasNote, displayName, statusWord, kindLabel,
+  hasName, hasNote, displayName, statusWord, kindLabel,
   issuedText, lastLabel, gbText, soldText,
 } = useProKeyView(toRef(props, 'keyItem'));
 

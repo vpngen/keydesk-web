@@ -216,6 +216,18 @@ async function handle(config) {
     return respond(config, 201, {Token: makeToken(mode)});
   }
 
+  if (method === 'get' && path === '/pro/network-keys') {
+    // PRO-ключи партнёрской сети: включённый набор свежей PRO-бригады, три
+    // PRO Unlim на месяц, ссылки выдуманные.
+    if (mode !== 'pro') return respond(config, 403, {message: 'network keys are a PRO feature'});
+    const until = new Date();
+    until.setMonth(until.getMonth() + 1);
+    const keys = [1, 2, 3].map((n) => ({
+      id: `demo-network-${n}`, kind: 'unlim', product_id: '', expires_at: until.toISOString(), content: `https://vpn.works/p/demo-pro-${n}`,
+    }));
+    return respond(config, 200, {keys});
+  }
+
   if (method === 'get' && path === '/user') {
     // PRO: пусть фронт возьмёт посевную бригаду из макета (см. api/pro.js).
     if (mode === 'pro') return respond(config, 404, {message: 'demo: PRO keys come from the seed brigade'});
