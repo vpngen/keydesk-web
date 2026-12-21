@@ -47,7 +47,8 @@ def make_token(country: str, vip: bool, pro: bool = False, pro_state: str = "") 
         payload["pro_state"] = pro_state
         payload["pro"] = pro_state in ("trial", "paid")
         if pro_state != "paid":
-            payload["pro_until"] = (NOW + timedelta(days=14 if pro_state == "trial" else -2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            # trial: started five days ago, nine left (so the invoice estimate has accrued days to show)
+            payload["pro_until"] = (NOW + timedelta(days=9 if pro_state == "trial" else -2)).strftime("%Y-%m-%dT%H:%M:%SZ")
     if vip:
         payload["vip_url"] = f"http://127.0.0.1:{Handler.port}/vip"
     payload["country"] = country or "ru"
@@ -88,12 +89,13 @@ def _iso(d):
 
 
 def network_keys():
-    """The partner's PRO goods as the node serves them: two Basic for a month,
-    one Unlim without an expiry, one Unlim taken ten days ago (billed on top)."""
+    """The partner's PRO goods as the node serves them: two Basic taken three
+    days ago, one Unlim without an expiry, one Unlim taken ten days ago; the
+    newest Basic is the one billed on top."""
     keys = [
-        {"id": "mock-network-1", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": _iso(NOW + timedelta(days=30)),
+        {"id": "mock-network-1", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": _iso(NOW + timedelta(days=27)),
          "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey1"},
-        {"id": "mock-network-2", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": _iso(NOW + timedelta(days=30)),
+        {"id": "mock-network-2", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": _iso(NOW + timedelta(days=27)),
          "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey2"},
         {"id": "mock-network-3", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea",
          "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey3"},
@@ -110,13 +112,13 @@ def invoices(state):
     """Mirror of keydesk/proinvoice.go on the mock's data: the subscription line
     (first month in trial) plus the keys beyond the included three, each for
     the days it lives inside the period out of the days of the month."""
-    to = NOW + timedelta(days=14 if state == "trial" else 30)
+    to = NOW + timedelta(days=9 if state == "trial" else 30)  # trial: same pro_until as the status claim
     frm = to - timedelta(days=14) if state == "trial" else to - timedelta(days=30)
     month_days = 30
     if state == "trial":
-        lines = [{"kind": "subscription", "variant": "first_month", "amount_cents": PRO_PRICES["first_month_cents"]}]
+        lines = [{"kind": "subscription", "variant": "first_month", "amount_cents": PRO_PRICES["first_month_cents"], "accrued_cents": 0}]
     else:
-        lines = [{"kind": "subscription", "variant": "month", "amount_cents": PRO_PRICES["subscription_cents"]}]
+        lines = [{"kind": "subscription", "variant": "month", "amount_cents": PRO_PRICES["subscription_cents"], "accrued_cents": 0}]
     lives = []
     for k in network_keys():
         exp = datetime.strptime(k["expires_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if k.get("expires_at") else None
@@ -124,21 +126,26 @@ def invoices(state):
     lives.sort(key=lambda x: (x[0], x[1] or NOW, x[3]["id"]))
     extra = 0
     for known, issue, exp, k in lives[PRO_PRICES["included_keys"]:]:
-        days = month_days
+        ceil_days = lambda delta: max(0, -(-delta.total_seconds() // 86400))
+        days, so_far = month_days, ceil_days(NOW - frm)
         if known:
             start, end = max(issue, frm), min(exp, to)
-            days = min(month_days, max(0, -(-(end - start).total_seconds() // 86400)))
+            days = min(month_days, ceil_days(end - start))
+            so_far = ceil_days(min(end, NOW) - start)
         if not days:
             continue
-        amount = PRO_PRICES["extra_key_cents"] if days >= month_days else round(PRO_PRICES["extra_key_cents"] * days / month_days)
-        lines.append({"kind": "key", "variant": k["kind"], "key_id": k["id"], "label": k["label"], "days": int(days), "period_days": month_days, "amount_cents": int(amount)})
+        so_far = min(so_far, days)
+        price = lambda d: PRO_PRICES["extra_key_cents"] if d >= month_days else round(PRO_PRICES["extra_key_cents"] * d / month_days)
+        lines.append({"kind": "key", "variant": k["kind"], "key_id": k["id"], "label": k["label"], "days": int(days), "period_days": month_days,
+                      "amount_cents": int(price(days)), "accrued_days": int(so_far), "accrued_cents": int(price(so_far))})
         extra += 1
     return {
         "preliminary": True,
         "keys_known": True,
         "prices": PRO_PRICES,
         "next": {"state": state, "date": _iso(to), "period_from": _iso(frm), "period_to": _iso(to), "lines": lines,
-                 "total_cents": sum(l["amount_cents"] for l in lines), "included_keys": PRO_PRICES["included_keys"], "extra_keys": extra},
+                 "total_cents": sum(l["amount_cents"] for l in lines), "included_keys": PRO_PRICES["included_keys"], "extra_keys": extra,
+                 "accrued_at": _iso(NOW), "accrued_cents": sum(l.get("accrued_cents", 0) for l in lines)},
         "history": [],
     }
 USERS = [

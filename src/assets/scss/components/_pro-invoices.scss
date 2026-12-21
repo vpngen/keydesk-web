@@ -67,6 +67,17 @@
 			font-weight: 700;
 			color: v.$pro-color-ink;
 		}
+
+		&--accrued {
+			border-top: 1px dotted v.$pro-color-hairline;
+			border-bottom: 0;
+			color: v.$pro-color-faded;
+
+			.pro-invoices__state-line-sum {
+				font-weight: 400;
+				color: v.$pro-color-faded;
+			}
+		}
 	}
 
 	&__state-line-name {

@@ -61,9 +61,10 @@ export function estimateProInvoice({state, until, since, keys = [], prices = DEF
 
   const monthDays = Math.max(1, ceilDays(to - addMonths(to, -1)));
 
+  // Подписка начисляется целиком в день инвойса, «на сегодня» у неё нет.
   const lines = [state === 'trial'
-    ? {kind: 'subscription', variant: 'first_month', amount_cents: prices.first_month_cents}
-    : {kind: 'subscription', variant: 'month', amount_cents: prices.subscription_cents}];
+    ? {kind: 'subscription', variant: 'first_month', amount_cents: prices.first_month_cents, accrued_cents: 0}
+    : {kind: 'subscription', variant: 'month', amount_cents: prices.subscription_cents, accrued_cents: 0}];
 
   const lives = keys.map((key) => {
     const expiry = parseDate(key.expiresAt || key.expires_at);
@@ -77,13 +78,17 @@ export function estimateProInvoice({state, until, since, keys = [], prices = DEF
   let extra = 0;
   lives.forEach((life, i) => {
     if (i < prices.included_keys) return;
+    // Ключ без дат - весь месяц, прожито - истёкшая часть периода.
     let days = monthDays;
+    let soFar = ceilDays(now - from);
     if (life.known) {
       const start = life.issue < from ? from : life.issue;
       const end = life.expiry > to ? to : life.expiry;
       days = Math.min(monthDays, ceilDays(end - start));
+      soFar = ceilDays(Math.min(end, now) - start);
     }
     if (!days) return;
+    soFar = Math.min(soFar, days);
     lines.push({
       kind: 'key',
       variant: life.key.kind,
@@ -92,6 +97,8 @@ export function estimateProInvoice({state, until, since, keys = [], prices = DEF
       days,
       period_days: monthDays,
       amount_cents: prorate(prices.extra_key_cents, days, monthDays),
+      accrued_days: soFar,
+      accrued_cents: prorate(prices.extra_key_cents, soFar, monthDays),
     });
     extra += 1;
   });
@@ -105,6 +112,8 @@ export function estimateProInvoice({state, until, since, keys = [], prices = DEF
     total_cents: lines.reduce((s, l) => s + l.amount_cents, 0),
     included_keys: prices.included_keys,
     extra_keys: extra,
+    accrued_at: now.toISOString(),
+    accrued_cents: lines.reduce((s, l) => s + (l.accrued_cents || 0), 0),
   };
 }
 
@@ -119,6 +128,8 @@ export function mapProInvoices(raw = {}) {
     totalCents: raw.next.total_cents || 0,
     includedKeys: raw.next.included_keys ?? prices.included_keys,
     extraKeys: raw.next.extra_keys || 0,
+    accruedAt: raw.next.accrued_at || '',
+    accruedCents: raw.next.accrued_cents || 0,
     lines: (raw.next.lines || []).map((l) => ({
       kind: l.kind,
       variant: l.variant || '',
@@ -127,6 +138,8 @@ export function mapProInvoices(raw = {}) {
       days: l.days || 0,
       periodDays: l.period_days || 0,
       amountCents: l.amount_cents || 0,
+      accruedDays: l.accrued_days || 0,
+      accruedCents: l.accrued_cents || 0,
     })),
   } : null;
 

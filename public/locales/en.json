@@ -637,10 +637,12 @@
         "subscriptionMonth": "PRO subscription · month",
         "fullMonth": "full month",
         "days": "{days} of {total} days",
+        "daysSoFar": "{days} days so far",
         "included": "Included in the subscription: {included} · on top: {extra}",
         "keysUnknown": "The PRO key list is unavailable right now; only the subscription is counted.",
         "total": "Total",
-        "note": "The amount grows day by day until the invoice date: the subscription in full, keys beyond the included ones for the days they worked. This is an estimate; the invoice and the payment link arrive in the bot."
+        "accrued": "Extra keys accrued to date",
+        "note": "The subscription is charged in full on the invoice date; keys beyond the included ones are charged for the days they worked: the issue day counts, a day costs the monthly price divided by the days of the month. This is an estimate; the invoice and the payment link arrive in the bot."
       },
       "prices": {
         "subscription": "PRO subscription",

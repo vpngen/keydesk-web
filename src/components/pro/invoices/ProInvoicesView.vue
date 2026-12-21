@@ -49,6 +49,13 @@
             <span class="pro-invoices__state-line-name">{{ t('pro.invoices.estimate.total') }}</span>
             <span class="pro-invoices__state-line-sum">{{ sum(next.totalCents) }}</span>
           </div>
+          <!-- Сколько уже набежало за ключи сверх подписки: дни с выдачи по сегодня
+               по той же дневной цене. Подписка начисляется в день инвойса целиком. -->
+          <div v-if="next.extraKeys" class="pro-invoices__state-line pro-invoices__state-line--accrued" data-testid="pro-invoice-accrued">
+            <span class="pro-invoices__state-line-name">{{ t('pro.invoices.estimate.accrued') }}</span>
+            <span class="pro-invoices__state-line-detail">{{ formatShort(accruedAt) }}</span>
+            <span class="pro-invoices__state-line-sum">≈ {{ sum(next.accruedCents) }}</span>
+          </div>
         </div>
         <div class="pro-invoices__state-included">{{ includedText }}</div>
         <div v-if="!keysKnown" class="pro-invoices__state-warn">{{ t('pro.invoices.estimate.keysUnknown') }}</div>
@@ -121,6 +128,12 @@ const sum = (cents) => {
   return `${(cents / 100).toFixed(2)} ${currency}`;
 };
 
+// Момент, на который узел посчитал «на сегодня»; у мока и демо - сейчас.
+const accruedAt = computed(() => {
+  const d = new Date(next.value?.accruedAt || Date.now());
+  return Number.isNaN(d.getTime()) ? new Date() : d;
+});
+
 const cardsByGoodId = computed(() => {
   const map = {};
   networkKeys.value.forEach((key, i) => {
@@ -140,10 +153,11 @@ const lines = computed(() => (next.value?.lines || []).map((line) => {
   }
   const card = cardsByGoodId.value[line.keyId];
   const title = card ? (card.name || card.defaultName) : (line.label || t(`pro.network.kind.${line.variant || 'basic'}`));
-  const detail = line.days >= line.periodDays
+  const period = line.days >= line.periodDays
     ? t('pro.invoices.estimate.fullMonth')
     : t('pro.invoices.estimate.days', {days: line.days, total: line.periodDays});
-  return {title, detail, amountCents: line.amountCents};
+  const soFar = t('pro.invoices.estimate.daysSoFar', {days: line.accruedDays});
+  return {title, detail: `${soFar} · ${period}`, amountCents: line.amountCents};
 }));
 
 const includedText = computed(() => t('pro.invoices.estimate.included', {
