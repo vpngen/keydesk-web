@@ -79,6 +79,68 @@ def user(name, status, hours_ago, person, desc, link, quota=100.0, sold=0, label
 
 WIKI = "https://ru.wikipedia.org/wiki/"
 NETWORK_LABELS = {}
+
+PRO_PRICES = {"subscription_cents": 2000, "first_month_cents": 1000, "extra_key_cents": 200, "included_keys": 3, "currency": "EUR"}
+
+
+def _iso(d):
+    return d.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def network_keys():
+    """The partner's PRO goods as the node serves them: two Basic for a month,
+    one Unlim without an expiry, one Unlim taken ten days ago (billed on top)."""
+    keys = [
+        {"id": "mock-network-1", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": _iso(NOW + timedelta(days=30)),
+         "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey1"},
+        {"id": "mock-network-2", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": _iso(NOW + timedelta(days=30)),
+         "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey2"},
+        {"id": "mock-network-3", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea",
+         "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey3"},
+        {"id": "mock-network-4", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea", "expires_at": _iso(NOW + timedelta(days=20)),
+         "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey4"},
+    ]
+    for k in keys:
+        k["label"] = NETWORK_LABELS.get(k["id"], {}).get("label", "")
+        k["sold_for_cents"] = NETWORK_LABELS.get(k["id"], {}).get("sold_for_cents", 0)
+    return keys
+
+
+def invoices(state):
+    """Mirror of keydesk/proinvoice.go on the mock's data: the subscription line
+    (first month in trial) plus the keys beyond the included three, each for
+    the days it lives inside the period out of the days of the month."""
+    to = NOW + timedelta(days=14 if state == "trial" else 30)
+    frm = to - timedelta(days=14) if state == "trial" else to - timedelta(days=30)
+    month_days = 30
+    if state == "trial":
+        lines = [{"kind": "subscription", "variant": "first_month", "amount_cents": PRO_PRICES["first_month_cents"]}]
+    else:
+        lines = [{"kind": "subscription", "variant": "month", "amount_cents": PRO_PRICES["subscription_cents"]}]
+    lives = []
+    for k in network_keys():
+        exp = datetime.strptime(k["expires_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if k.get("expires_at") else None
+        lives.append((exp is not None, exp - timedelta(days=30) if exp else None, exp, k))
+    lives.sort(key=lambda x: (x[0], x[1] or NOW, x[3]["id"]))
+    extra = 0
+    for known, issue, exp, k in lives[PRO_PRICES["included_keys"]:]:
+        days = month_days
+        if known:
+            start, end = max(issue, frm), min(exp, to)
+            days = min(month_days, max(0, -(-(end - start).total_seconds() // 86400)))
+        if not days:
+            continue
+        amount = PRO_PRICES["extra_key_cents"] if days >= month_days else round(PRO_PRICES["extra_key_cents"] * days / month_days)
+        lines.append({"kind": "key", "variant": k["kind"], "key_id": k["id"], "label": k["label"], "days": int(days), "period_days": month_days, "amount_cents": int(amount)})
+        extra += 1
+    return {
+        "preliminary": True,
+        "keys_known": True,
+        "prices": PRO_PRICES,
+        "next": {"state": state, "date": _iso(to), "period_from": _iso(frm), "period_to": _iso(to), "lines": lines,
+                 "total_cents": sum(l["amount_cents"] for l in lines), "included_keys": PRO_PRICES["included_keys"], "extra_keys": extra},
+        "history": [],
+    }
 USERS = [
     user("тест # 1234", "green", 1, "Чингиз Айтматов", "Писатель.", WIKI + "Айтматов,_Чингиз_Торекулович"),
     user("Хитрый Илбирс", "green", 3, "Снежный барс", "Илбирс - снежный барс.", WIKI + "Ирбис"),
@@ -172,18 +234,12 @@ class Handler(BaseHTTPRequestHandler):
             # keydesk GET /pro/network-keys: the node's view of the partner's PRO goods
             if self.pro_state not in ("trial", "paid"):
                 return self._json(403, {"message": "network keys are a PRO feature"})
-            until = (NOW + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
-            keys = [
-                {"id": "mock-network-1", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": until,
-                 "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey1"},
-                {"id": "mock-network-2", "kind": "basic", "product_id": "6483dac0-72a3-43b5-9e9b-85e55ed19bdb", "expires_at": until,
-                 "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey2"},
-                {"id": "mock-network-3", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea",
-                 "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey3"},
-            ]
-            for k in keys:
-                k["label"] = NETWORK_LABELS.get(k["id"], "")
-            return self._json(200, {"keys": keys})
+            return self._json(200, {"keys": network_keys()})
+        if path == "/pro/invoices":
+            # keydesk GET /pro/invoices: the node's preliminary estimate of the next invoice
+            if self.pro_state not in ("trial", "paid"):
+                return self._json(403, {"message": "invoices are a PRO feature"})
+            return self._json(200, invoices(self.pro_state))
         return self._json(404, {"message": f"mock: no route for GET {path}"})
 
     def _body(self):
@@ -217,12 +273,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(404, {"message": "mock: no such user"})
         if len(parts) == 3 and parts[0] == "pro" and parts[1] == "network-keys":
             body = self._body()
-            label = str(body.get("label", "")).strip()[:60]
-            if label:
-                NETWORK_LABELS[parts[2]] = label
-            else:
+            cur = NETWORK_LABELS.setdefault(parts[2], {})
+            if "label" in body:
+                cur["label"] = str(body.get("label", "")).strip()[:60]
+            if "sold_for_cents" in body:
+                cur["sold_for_cents"] = max(0, int(body.get("sold_for_cents") or 0))
+            if not cur.get("label") and not cur.get("sold_for_cents"):
                 NETWORK_LABELS.pop(parts[2], None)
-            return self._json(200, {"id": parts[2], "label": label})
+            return self._json(200, {"id": parts[2], "label": cur.get("label", ""), "sold_for_cents": cur.get("sold_for_cents", 0)})
         return self._json(404, {"message": f"mock: no route for PATCH {path}"})
 
     def do_POST(self):

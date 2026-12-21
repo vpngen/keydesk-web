@@ -11,6 +11,7 @@
 
 import axios from 'axios';
 import {readDemoSettings} from './index';
+import {DEFAULT_PRO_PRICES, estimateProInvoice} from '@/utils/proInvoice';
 
 const USERS_KEY = 'keydeskDemo.users.v1';
 const NETWORK_LABELS_KEY = 'keydeskDemo.networkLabels.v1';
@@ -195,6 +196,18 @@ function respond(config, status, body, raw = false) {
   throw new axios.AxiosError(`demo backend: ${status}`, code, config, {}, response);
 }
 
+// Три PRO Unlim на месяц; названия и цены - как на узле, свои (localStorage).
+function demoNetworkKeys() {
+  const labels = readJson(NETWORK_LABELS_KEY, {});
+  const until = new Date();
+  until.setMonth(until.getMonth() + 1);
+  return [1, 2, 3].map((n) => ({
+    id: `demo-network-${n}`, kind: 'unlim', product_id: '', expires_at: until.toISOString(), content: `https://vpn.works/p/demo-pro-${n}`,
+    label: labels[`demo-network-${n}`]?.label || '',
+    sold_for_cents: labels[`demo-network-${n}`]?.sold_for_cents || 0,
+  }));
+}
+
 async function handle(config) {
   await sleep(LATENCY_MS);
   const method = (config.method || 'get').toLowerCase();
@@ -221,24 +234,39 @@ async function handle(config) {
     // PRO-ключи партнёрской сети: включённый набор свежей PRO-бригады, три
     // PRO Unlim на месяц, ссылки выдуманные; названия - как на узле, свои.
     if (mode !== 'pro') return respond(config, 403, {message: 'network keys are a PRO feature'});
-    const labels = readJson(NETWORK_LABELS_KEY, {});
+    return respond(config, 200, {keys: demoNetworkKeys()});
+  }
+
+  if (method === 'get' && path === '/pro/invoices') {
+    // Предварительный расчёт следующего инвойса - та же арифметика, что на
+    // узле (utils/proInvoice); состояние и цена подписки из панели демо.
+    if (mode !== 'pro') return respond(config, 403, {message: 'invoices are a PRO feature'});
+    const settings = readDemoSettings();
+    const state = ['trial', 'paid', 'expired', 'cancelled'].includes(settings.proState) ? settings.proState : 'trial';
+    const prices = {...DEFAULT_PRO_PRICES};
+    if (Number(settings.subscription) > 0) prices.subscription_cents = Math.round(Number(settings.subscription) * 100);
     const until = new Date();
-    until.setMonth(until.getMonth() + 1);
-    const keys = [1, 2, 3].map((n) => ({
-      id: `demo-network-${n}`, kind: 'unlim', product_id: '', expires_at: until.toISOString(), content: `https://vpn.works/p/demo-pro-${n}`,
-      label: labels[`demo-network-${n}`] || '',
-    }));
-    return respond(config, 200, {keys});
+    until.setDate(until.getDate() + (state === 'trial' ? 14 : 30));
+    return respond(config, 200, {
+      preliminary: true,
+      keys_known: true,
+      prices,
+      next: estimateProInvoice({state, until, keys: demoNetworkKeys(), prices}),
+      history: [],
+    });
   }
 
   if (method === 'patch' && path.startsWith('/pro/network-keys/')) {
     const id = path.slice('/pro/network-keys/'.length);
     const body = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : (config.data || {});
     const labels = readJson(NETWORK_LABELS_KEY, {});
-    if (body.label) labels[id] = String(body.label).trim().slice(0, 60);
-    else delete labels[id];
+    const cur = labels[id] || {};
+    if (body.label !== undefined) cur.label = String(body.label).trim().slice(0, 60);
+    if (body.sold_for_cents !== undefined) cur.sold_for_cents = Math.max(0, Number(body.sold_for_cents) || 0);
+    if (!cur.label && !cur.sold_for_cents) delete labels[id];
+    else labels[id] = cur;
     writeJson(NETWORK_LABELS_KEY, labels);
-    return respond(config, 200, {id, label: labels[id] || ''});
+    return respond(config, 200, {id, label: cur.label || '', sold_for_cents: cur.sold_for_cents || 0});
   }
 
   if (method === 'get' && path === '/user') {

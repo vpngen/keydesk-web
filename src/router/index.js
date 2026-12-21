@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { homePage, notificationsPage, proAnalyticsPage, proHelpPage } from '@/pages';
+import { homePage, notificationsPage, proAnalyticsPage, proHelpPage, proInvoicesPage } from '@/pages';
 import { useAuthStore } from '@/store/auth';
 import { useProfileStore } from '@/store/profile';
 import { isDevOrStageHost } from '@/const/api';
@@ -20,6 +20,12 @@ const router = createRouter({
       path: '/notifications',
       name: 'Notifications',
       component: notificationsPage,
+    },
+    {
+      path: '/invoices',
+      name: 'ProInvoices',
+      component: proInvoicesPage,
+      meta: { proOnly: true },
     },
     {
       path: '/analytics',

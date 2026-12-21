@@ -17,7 +17,7 @@ export function networkKeyCard(key, index, t) {
     note: '',
     configs: {link: key.content},
     proto: 'vless',
-    sold: 0,
+    sold: key.sold || 0,
     off: false,
     lastVisit: null,
     gb: 100000,

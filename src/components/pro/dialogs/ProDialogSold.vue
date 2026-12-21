@@ -51,7 +51,7 @@ const {t} = useI18n();
 
 const text = ref(props.keyItem.sold ? String(props.keyItem.sold) : '');
 
-const keyLabel = computed(() => props.keyItem.user + (props.keyItem.name ? ` · ${props.keyItem.name}` : ''));
+const keyLabel = computed(() => (props.keyItem.user || props.keyItem.defaultName || '') + (props.keyItem.name ? ` · ${props.keyItem.name}` : ''));
 
 // Пусто - цена не указана (null); «10,50» и «10.50» - одно и то же число.
 const parsed = computed(() => {

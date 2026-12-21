@@ -2,39 +2,9 @@
 @use "../pro-variables" as v;
 
 .pro-invoices {
-	&__totals {
-		display: flex;
-		gap: 26px;
-	}
-
-	&__total {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-	}
-
-	&__total-label {
-		font: 400 9px/1 v.$pro-font-narrow;
-		letter-spacing: 0.2em;
-		text-transform: uppercase;
-		color: v.$pro-color-muted;
-	}
-
-	&__total-value {
-		font: 400 18px/1 v.$pro-font-mono;
-
-		&--strong {
-			font-weight: 700;
-		}
-
-		&--danger {
-			color: v.$pro-color-red-dark;
-		}
-	}
-
-	// Предварительный расчёт следующего инвойса
+	// Предварительный расчёт следующего инвойса (узел GET /pro/invoices)
 	&__state {
-		margin-bottom: 20px;
+		margin-bottom: 24px;
 		border: 1px dashed v.$pro-color-hairline;
 		padding: 18px 24px 16px;
 		max-width: 680px;
@@ -45,8 +15,8 @@
 
 	&__state-head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: baseline;
-		justify-content: space-between;
 		gap: 12px;
 	}
 
@@ -57,8 +27,20 @@
 		color: v.$pro-color-ink;
 	}
 
+	&__state-stamp {
+		border: 1px dashed v.$pro-color-faded;
+		padding: 1px 7px;
+		font: 700 10px/1.5 v.$pro-font-narrow;
+		letter-spacing: 0.12em;
+		white-space: nowrap;
+		text-transform: uppercase;
+		color: v.$pro-color-faded;
+	}
+
 	&__state-sum {
+		margin-left: auto;
 		font: 700 24px/1 v.$pro-font-mono;
+		white-space: nowrap;
 		color: v.$pro-color-ink;
 	}
 
@@ -75,21 +57,45 @@
 
 	&__state-line {
 		display: flex;
-		justify-content: space-between;
+		align-items: baseline;
 		border-bottom: 1px dotted v.$pro-color-hairline;
 		padding: 7px 0;
 		gap: 12px;
+
+		&--total {
+			border-bottom: 0;
+			font-weight: 700;
+			color: v.$pro-color-ink;
+		}
+	}
+
+	&__state-line-name {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	&__state-line-detail {
+		font: 400 12px/1.4 v.$pro-font-mono;
+		white-space: nowrap;
+		color: v.$pro-color-faded;
 	}
 
 	&__state-line-sum {
 		font: 700 13px/1 v.$pro-font-mono;
+		white-space: nowrap;
 		color: v.$pro-color-ink;
 	}
 
-	&__state-empty {
+	&__state-included {
 		margin-top: 10px;
-		font: italic 400 13px/1.4 v.$pro-font-sans;
+		font: 400 12px/1.4 v.$pro-font-mono;
 		color: v.$pro-color-faded;
+	}
+
+	&__state-warn {
+		margin-top: 10px;
+		font: 400 13px/1.4 v.$pro-font-sans;
+		color: v.$pro-color-amber-dark;
 	}
 
 	&__state-note {
@@ -98,137 +104,50 @@
 		color: v.$pro-color-faded;
 	}
 
-	&__grid {
-		display: grid;
-		align-items: start;
-		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-		gap: 14px;
-	}
-}
-
-.pro-invoice-card {
-	display: flex;
-	flex-direction: column;
-	border: 1px solid v.$pro-color-ink;
-	background: v.$pro-color-card;
-
-	&__head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		border-bottom: 1px solid v.$pro-color-line;
-		padding: 11px 14px;
-		gap: 10px;
-	}
-
-	&__num {
-		font: 700 14px/1 v.$pro-font-mono;
-	}
-
-	&__badge {
-		border: 1px solid v.$pro-color-faded;
-		padding: 1px 7px;
-		font: 700 10px/1.5 v.$pro-font-narrow;
-		letter-spacing: 0.12em;
-		white-space: nowrap;
-		text-transform: uppercase;
-		color: v.$pro-color-faded;
-
-		&--forecast {
-			border-style: dashed;
-		}
-
-		&--paid {
-			border-color: v.$pro-color-green;
-			color: v.$pro-color-green;
-		}
-
-		&--awaiting {
-			border-color: v.$pro-color-amber-dark;
-			color: v.$pro-color-amber-dark;
-		}
-
-		&--overdue {
-			border-color: v.$pro-color-red;
-			color: v.$pro-color-red;
-		}
-	}
-
-	&__fields {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		padding: 11px 14px;
-		gap: 10px 14px;
-	}
-
-	&__field {
-		display: flex;
-		flex-direction: column;
-		gap: 3px;
-	}
-
-	&__field-label {
-		font: 400 9px/1 v.$pro-font-narrow;
-		letter-spacing: 0.18em;
-		text-transform: uppercase;
-		color: v.$pro-color-muted;
-	}
-
-	&__field-value {
-		font: 400 13px/1 v.$pro-font-mono;
-	}
-
-	&__foot {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		border-top: 1px dotted v.$pro-color-hairline;
-		padding: 10px 14px;
-		gap: 10px;
-	}
-
-	&__sum {
-		font: 700 16px/1 v.$pro-font-mono;
-
-		&--danger {
-			color: v.$pro-color-red-dark;
-		}
-	}
-
-	&__actions {
-		display: flex;
-		align-items: center;
-		gap: 14px;
-	}
-
-	&__open {
+	&__retry {
 		@include pro.pro-control-reset;
 
+		margin-left: auto;
 		border-bottom: 1px solid v.$pro-color-blue;
 		font: 400 12px/1 v.$pro-font-mono;
 		color: v.$pro-color-blue;
 	}
 
-	&__pay {
-		@include pro.pro-control-reset;
+	// Цены (из env узла), под расчётом
+	&__totals {
+		display: flex;
+		flex-wrap: wrap;
+		margin-bottom: 32px;
+		gap: 14px 26px;
+	}
 
-		padding: 7px 14px;
-		font: 700 10px/1 v.$pro-font-narrow;
-		letter-spacing: 0.12em;
+	&__total {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	&__total-label {
+		font: 400 9px/1 v.$pro-font-narrow;
+		letter-spacing: 0.2em;
 		text-transform: uppercase;
-		color: v.$pro-color-on-dark;
-		background: v.$pro-color-red;
+		color: v.$pro-color-muted;
 	}
 
-	&--issued {
-		background: v.$pro-color-tint-issued;
+	&__total-value {
+		font: 400 16px/1 v.$pro-font-mono;
 	}
 
-	&--overdue {
-		background: v.$pro-color-tint-red;
+	&__history-title {
+		margin-bottom: 10px;
+		font: 700 11px/1 v.$pro-font-narrow;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: v.$pro-color-ink;
 	}
 
-	&--alt {
-		background: v.$pro-color-paper;
+	&__history-empty {
+		font: italic 400 13px/1.4 v.$pro-font-sans;
+		color: v.$pro-color-faded;
 	}
 }

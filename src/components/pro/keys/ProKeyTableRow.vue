@@ -53,9 +53,7 @@
     <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--faded">{{ partner ? '—' : lastLabel }}</div>
     <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--right">{{ partner ? '—' : gbText }}</div>
     <div class="pro-key-table__cell pro-key-table__cell--right">
-      <span v-if="partner" class="pro-key-table__sold pro-key-table__sold--muted">—</span>
       <button
-        v-else
         :class="{'pro-key-table__sold--muted': !keyItem.sold}"
         class="pro-key-table__sold"
         type="button"

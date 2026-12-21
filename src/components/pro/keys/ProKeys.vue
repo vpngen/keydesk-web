@@ -215,11 +215,12 @@ const networkCards = computed(() => networkKeys.value.map((key, index) => networ
 
 const visibleNetworkCards = computed(() => {
   if (keyIds.value) return [];
-  if (selectedKind.value === 'free' || selectedKind.value === 'paid') return [];
+  if (selectedKind.value === 'free') return [];
   if (selectedStatus.value !== 'all' && selectedStatus.value !== 'ok') return [];
   const q = filterText.value.trim().toLowerCase();
   return networkCards.value.filter((c) => {
-    if (selectedKind.value !== 'all' && c.kind !== selectedKind.value) return false;
+    if (selectedKind.value === 'paid' && !c.sold) return false;
+    if ((selectedKind.value === 'basic' || selectedKind.value === 'unlim') && c.kind !== selectedKind.value) return false;
     return !q || c.name.toLowerCase().includes(q) || c.defaultName.toLowerCase().includes(q) || c.kind.includes(q);
   });
 });
@@ -229,7 +230,7 @@ const displayKeys = computed(() => [...visibleNetworkCards.value, ...filteredKey
 const countsLine = computed(() => t('pro.table.allKeys', {
   total: keysList.value.length + networkKeys.value.length,
   free: freeCount.value,
-  pro: paidCount.value,
+  pro: paidCount.value + networkKeys.value.filter((k) => k.sold > 0).length,
 }));
 
 const toggleMenu = (id) => {
@@ -342,7 +343,7 @@ const restoreKey = async (key) => {
 };
 
 const saveName = async (text) => {
-  if (dialogKey.value.partner) await proKeysStore.renameNetworkKey(dialogKey.value.goodId, text);
+  if (dialogKey.value.partner) await proKeysStore.patchNetworkKeyMeta(dialogKey.value.goodId, {label: text});
   else await proKeysStore.patchKeyMeta(dialogKey.value.id, {name: text});
   showDialogName.value = false;
   toastStore.show(text ? t('pro.toasts.nameSaved') : t('pro.toasts.nameCleared'));
@@ -355,7 +356,8 @@ const saveNote = async (text) => {
 };
 
 const saveSold = async (sum) => {
-  await proKeysStore.patchKeyMeta(dialogKey.value.id, {sold: sum});
+  if (dialogKey.value.partner) await proKeysStore.patchNetworkKeyMeta(dialogKey.value.goodId, {sold: sum});
+  else await proKeysStore.patchKeyMeta(dialogKey.value.id, {sold: sum});
   showDialogSold.value = false;
   toastStore.show(sum ? t('pro.toasts.soldSaved') : t('pro.toasts.soldCleared'));
 };

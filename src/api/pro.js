@@ -26,6 +26,7 @@ import {useProfileStore} from '@/store/profile';
 import {safeGetItem, safeSetItem} from '@/utils/safeStorage';
 import {seedKeys, enrichUser} from '@/api/proMockData';
 import {buildMockAnalytics} from '@/api/proMockAnalytics';
+import {DEFAULT_PRO_PRICES, estimateProInvoice, mapProInvoices} from '@/utils/proInvoice';
 
 const OVERRIDES_KEY = 'proMockOverrides';
 
@@ -317,7 +318,7 @@ export async function fetchProAnalytics(keys = []) {
  */
 // Мок-стенд и демо-файл: включённый набор свежей PRO-бригады, три PRO Unlim на
 // месяц, ссылки выдуманные. На узле список приходит только с реального бэкенда.
-const mockNetworkLabels = {};
+const mockNetworkMeta = {};
 
 function mockNetworkKeys() {
   const until = new Date();
@@ -328,21 +329,25 @@ function mockNetworkKeys() {
     productId: '',
     expiresAt: until.toISOString(),
     content: `https://vpn.works/p/demo-pro-${n}`,
-    label: mockNetworkLabels[`demo-network-${n}`] || '',
+    label: mockNetworkMeta[`demo-network-${n}`]?.label || '',
+    sold: mockNetworkMeta[`demo-network-${n}`]?.sold || 0,
   }));
 }
 
 /**
- * PATCH /pro/network-keys/{id}: название PRO-ключа сети хранит узел
- * (brigade.json), пустая строка снимает его.
+ * PATCH /pro/network-keys/{id}: название и «продал за» PRO-ключа сети хранит
+ * узел (brigade.json); пустая строка / ноль снимают значение.
  */
-export async function renameProNetworkKey(id, label) {
+export async function patchProNetworkKeyMeta(id, {label, sold}) {
   await ensureToken();
   if (!isRealPro() && !isDevOrStageHost) {
-    mockNetworkLabels[id] = label;
+    mockNetworkMeta[id] = {...(mockNetworkMeta[id] || {}), ...(label !== undefined ? {label} : {}), ...(sold !== undefined ? {sold} : {})};
     return;
   }
-  await withAuthRetry(() => axios.patch(`${apiLink}/pro/network-keys/${encodeURIComponent(id)}`, {label}));
+  const body = {};
+  if (label !== undefined) body.label = label;
+  if (sold !== undefined) body.sold_for_cents = Math.round(sold * 100);
+  await withAuthRetry(() => axios.patch(`${apiLink}/pro/network-keys/${encodeURIComponent(id)}`, body));
 }
 
 export async function fetchProNetworkKeys() {
@@ -354,8 +359,35 @@ export async function fetchProNetworkKeys() {
     id: k.id,
     kind: k.kind === 'unlim' ? 'unlim' : 'basic',
     label: k.label || '',
+    sold: (k.sold_for_cents || 0) / 100,
     productId: k.product_id || '',
     expiresAt: k.expires_at || '',
     content: k.content || '',
   }));
+}
+
+/**
+ * GET /pro/invoices: предварительный расчёт следующего инвойса подписки. Его
+ * считает узел (keydesk/proinvoice.go) из состояния подписки, списка PRO-ключей
+ * и цен из своего env; настоящий инвойс и ссылка на оплату приходят в бот,
+ * ответ так и помечен (preliminary). В чистом моке - та же арифметика
+ * (utils/proInvoice) на вымышленных ключах и состоянии из ?proState=.
+ */
+export async function fetchProInvoices() {
+  await ensureToken();
+  if (!isRealPro() && !isDevOrStageHost) {
+    const knob = devKnob('proState');
+    const state = ['trial', 'paid', 'expired', 'cancelled'].includes(knob) ? knob : 'trial';
+    const until = new Date();
+    until.setDate(until.getDate() + (state === 'trial' ? 14 : 30));
+    return mapProInvoices({
+      preliminary: true,
+      keys_known: true,
+      prices: DEFAULT_PRO_PRICES,
+      next: estimateProInvoice({state, until, keys: mockNetworkKeys()}),
+      history: [],
+    });
+  }
+  const r = await withAuthRetry(() => axios.get(`${apiLink}/pro/invoices`));
+  return mapProInvoices(r.data || {});
 }

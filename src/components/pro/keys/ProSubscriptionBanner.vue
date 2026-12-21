@@ -21,18 +21,26 @@
 </template>
 
 <script setup>
-import {computed, ref} from 'vue';
+import {computed, onMounted, ref} from 'vue';
 import {storeToRefs} from 'pinia';
 import {useI18n} from 'vue-i18n';
 import {useProKeysStore} from '@/store/proKeys';
+import {useProInvoicesStore} from '@/store/proInvoices';
 import {useProSubscription} from '@/composables/useProSubscription';
-import {formatDate} from '@/utils/proFormat';
+import {formatDate, money} from '@/utils/proFormat';
 
-// Баннер подписки: состояние и срок из токена (useProSubscription), счёт и
-// оплата идут через бот - здесь только факты, без кнопок оплаты.
+// Баннер подписки: состояние и срок из токена (useProSubscription), сумма
+// следующего инвойса - предварительный расчёт узла (store/proInvoices); сам
+// счёт и оплата идут через бот - здесь только факты, без кнопок оплаты.
 const {t} = useI18n();
 const {keysList, paidCount} = storeToRefs(useProKeysStore());
+const invoicesStore = useProInvoicesStore();
+const {next: nextInvoice} = storeToRefs(invoicesStore);
 const {state, until, daysLeft, isActive} = useProSubscription();
+
+onMounted(() => {
+  if (isActive.value && !invoicesStore.data && !invoicesStore.isLoading) invoicesStore.fetch();
+});
 
 const isOpen = ref(false);
 
@@ -53,19 +61,30 @@ const paidCell = computed(() => ({
   tone: 'ink',
 }));
 
+// Третья ячейка: сумма из расчёта узла, пока он не пришёл - прежняя подпись.
+const estimateCell = (label, fallback) => {
+  if (!nextInvoice.value) return {label, ...fallback, tone: 'ink'};
+  return {
+    label,
+    value: t('pro.subscription.nextEstimateValue', {sum: money(nextInvoice.value.totalCents / 100)}),
+    sub: t('pro.subscription.nextEstimateSub'),
+    tone: 'ink',
+  };
+};
+
 const cells = computed(() => {
   if (state.value === 'trial') {
     return [
       {label: t('pro.subscription.trialUntil'), value: untilText.value, sub: daysText.value, tone: 'ink'},
       paidCell.value,
-      {label: t('pro.subscription.next'), value: t('pro.subscription.nextTrialValue'), sub: t('pro.subscription.nextTrialSub'), tone: 'ink'},
+      estimateCell(t('pro.subscription.next'), {value: t('pro.subscription.nextTrialValue'), sub: t('pro.subscription.nextTrialSub')}),
     ];
   }
   if (state.value === 'paid') {
     return [
       {label: t('pro.subscription.paidUntil'), value: untilText.value, sub: daysText.value, tone: 'ink'},
       paidCell.value,
-      {label: t('pro.subscription.nextPaidLabel'), value: t('pro.subscription.nextPaidValue'), sub: t('pro.subscription.nextPaidSub'), tone: 'ink'},
+      estimateCell(t('pro.subscription.nextPaidLabel'), {value: t('pro.subscription.nextPaidValue'), sub: t('pro.subscription.nextPaidSub')}),
     ];
   }
   return [

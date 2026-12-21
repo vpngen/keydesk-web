@@ -49,6 +49,17 @@
         <div class="pro-key-card__field-label">{{ t('pro.network.fields.plan') }}</div>
         <div class="pro-key-card__field-value">{{ t(`pro.network.plan.${keyItem.kind}`) }}</div>
       </div>
+      <div class="pro-key-card__field">
+        <div class="pro-key-card__field-label">{{ t('pro.card.soldFor') }}</div>
+        <button
+          :class="{'pro-key-card__field-value--muted': !keyItem.sold}"
+          class="pro-key-card__field-value pro-key-card__field-value--clickable"
+          type="button"
+          @click="emit('open-sold', keyItem)"
+        >
+          {{ soldText }}
+        </button>
+      </div>
     </div>
 
     <div v-else class="pro-key-card__fields">

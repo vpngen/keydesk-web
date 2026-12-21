@@ -6,7 +6,7 @@ import {isDevOrStageHost} from '@/const/api';
 import {demoKnob} from '@/demo';
 import {themeForCountry} from '@/const/themes';
 
-const PRO_ROUTES = ['Home', 'ProAnalytics', 'ProHelp'];
+const PRO_ROUTES = ['Home', 'ProInvoices', 'ProAnalytics', 'ProHelp'];
 
 /**
  * PRO-режим активен, когда JWT принес claim `pro` (боевой путь) либо на

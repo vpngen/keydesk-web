@@ -623,31 +623,37 @@
     },
     "invoices": {
       "title": "Invoices",
-      "account": "account {num}",
-      "due": "Due",
-      "paidYear": "Paid this year",
-      "period": "Period",
-      "keys": "Keys",
-      "created": "Created",
-      "paidAt": "Paid",
-      "open": "open",
-      "pay": "Pay",
-      "statuses": {
-        "forecast": "forecast",
-        "awaiting": "awaiting payment",
-        "overdue": "overdue",
-        "paid": "paid",
-        "cancelled": "cancelled"
+      "subtitle": "subscription and payment",
+      "subtitleNamed": "{name} · subscription and payment",
+      "loading": "Calculating...",
+      "failed": "Couldn't load the estimate.",
+      "inactive": "PRO is not active, so there are no invoices. You can enable PRO in the bot.",
+      "estimate": {
+        "title": "Preliminary estimate",
+        "stamp": "preliminary",
+        "next": "Invoice {date}",
+        "period": "for {from} - {to}",
+        "subscriptionFirst": "PRO subscription · first month",
+        "subscriptionMonth": "PRO subscription · month",
+        "fullMonth": "full month",
+        "days": "{days} of {total} days",
+        "included": "Included in the subscription: {included} · on top: {extra}",
+        "keysUnknown": "The PRO key list is unavailable right now; only the subscription is counted.",
+        "total": "Total",
+        "note": "The amount grows day by day until the invoice date: the subscription in full, keys beyond the included ones for the days they worked. This is an estimate; the invoice and the payment link arrive in the bot."
       },
-      "emptyFirstMonth": "Your first combined invoice hasn't been generated yet. For now, new paid keys are charged separately when you create them. Your invoice breakdown and next charge amount will appear here.",
-      "loadError": "Couldn't load invoices.",
-      "retry": "Try again",
-      "subtitle": "payment and invoices",
-      "estimateTitle": "Preliminary calculation",
-      "estimateNext": "Invoice {date}",
-      "estimateLine": "{tier} · {qty} keys · {days} d.",
-      "estimateEmpty": "Nothing to count yet - no paid keys.",
-      "estimateNote": "The sum grows day by day until the invoice date. Free and deactivated keys are not counted. Payment is due within 7 days of issue."
+      "prices": {
+        "subscription": "PRO subscription",
+        "firstMonth": "First month",
+        "extraKey": "Key beyond the included",
+        "included": "Included",
+        "perMonth": "{sum} / month"
+      },
+      "history": {
+        "title": "History",
+        "empty": "No paid invoices yet. The first one appears here after {date}.",
+        "emptyInactive": "No paid invoices yet."
+      }
     },
     "analytics": {
       "title": "Analytics",
@@ -1262,7 +1268,9 @@
       "endedKeys": "deactivated",
       "renew": "Renew",
       "renewValue": "in the bot",
-      "endedNote": "PRO has ended: the tools and paid keys are off. Renew in the bot."
+      "endedNote": "PRO has ended: the tools and paid keys are off. Renew in the bot.",
+      "nextEstimateValue": "≈ {sum}",
+      "nextEstimateSub": "preliminary, details in Invoices"
     },
     "kinds": {
       "free": "Free",
