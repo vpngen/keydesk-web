@@ -160,7 +160,11 @@ const requestNetworkKey = async (kind) => {
     switch (answer.status) {
       case 'issued':
       case 'duplicate_request':
+      case 'queued':
         toastStore.show(t('pro.network.issue.issued', {kind: kindName}));
+        break;
+      case 'already_queued':
+        toastStore.show(t('pro.network.issue.alreadyQueued'));
         break;
       case 'not_paid':
         toastStore.show(t('pro.network.issue.notPaid'));

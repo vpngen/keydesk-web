@@ -341,9 +341,10 @@ function mockNetworkKeys() {
  * Новый PRO-ключ сети прямо из ключницы: POST /pro/network-keys {kind}. Узел
  * несёт запрос в министерство через свой помощник, ответ министерства
  * возвращается как есть: {code, status, message, kind, key_name, stored, active,
- * until}. Статусы: issued | not_paid | rate_limited | cap_reached |
+ * until}. Статусы: issued | queued (узел положил запрос в очередь, министерство
+ * заберёт за секунды) | already_queued | not_paid | rate_limited | cap_reached |
  * duplicate_request | no_billing_user | billing_mismatch | partner_error |
- * partner_off | issuer_off (на узле нет помощника) | unreachable (сеть).
+ * partner_off | issuer_off (на узле нет канала) | unreachable (сеть).
  * Ошибки HTTP не бросаются: ответ с кодом возвращается вызывающему.
  */
 export async function issueProNetworkKey(kind) {

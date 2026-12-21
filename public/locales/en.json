@@ -1317,6 +1317,7 @@
       },
       "issue": {
         "issued": "{kind} is being issued; it shows up in the list in a few seconds.",
+        "alreadyQueued": "A key request is already queued; it shows up in a few seconds.",
         "notPaid": "A trial has the three included keys only. Extra keys come with a paid PRO.",
         "rateLimited": "Too many key requests, try again later.",
         "rateLimitedUntil": "Too many key requests, the next one is possible at {time}.",

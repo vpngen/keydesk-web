@@ -87,6 +87,9 @@ export const useProKeysStore = defineStore('proKeys', () => {
     if (answer.status === 'issued' || answer.status === 'duplicate_request') {
       await fetchNetworkKeys();
       [3000, 8000].forEach((ms) => setTimeout(() => fetchNetworkKeys(), ms));
+    } else if (answer.status === 'queued') {
+      // в очереди на узле: министерство забирает запрос раз в 10 с, ключ приходит за 10-25 с
+      [6000, 12000, 18000, 26000, 40000].forEach((ms) => setTimeout(() => fetchNetworkKeys(), ms));
     }
     return answer;
   };
