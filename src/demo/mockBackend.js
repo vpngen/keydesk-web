@@ -197,14 +197,18 @@ function respond(config, status, body, raw = false) {
 }
 
 // Три PRO Unlim на месяц; названия и цены - как на узле, свои (localStorage).
+// Ключи, выпущенные кнопкой за эту сессию демо.
+const demoIssued = [];
+
 function demoNetworkKeys() {
   const labels = readJson(NETWORK_LABELS_KEY, {});
   const until = new Date();
   until.setMonth(until.getMonth() + 1);
-  return [1, 2, 3].map((n) => ({
-    id: `demo-network-${n}`, kind: 'unlim', product_id: '', expires_at: until.toISOString(), content: `https://vpn.works/p/demo-pro-${n}`,
-    label: labels[`demo-network-${n}`]?.label || '',
-    sold_for_cents: labels[`demo-network-${n}`]?.sold_for_cents || 0,
+  const base = [1, 2, 3].map((n) => ({id: `demo-network-${n}`, kind: 'unlim'}));
+  return base.concat(demoIssued).map((k) => ({
+    id: k.id, kind: k.kind, product_id: '', expires_at: until.toISOString(), content: `https://vpn.works/p/${k.id}`,
+    label: labels[k.id]?.label || '',
+    sold_for_cents: labels[k.id]?.sold_for_cents || 0,
   }));
 }
 
@@ -228,6 +232,17 @@ async function handle(config) {
 
   if (method === 'post' && path === '/token') {
     return respond(config, 201, {Token: makeToken(mode)});
+  }
+
+  if (method === 'post' && path === '/pro/network-keys') {
+    // Новый PRO-ключ из ключницы: в демо он появляется сразу (в проде через министерство).
+    const settings = readDemoSettings();
+    if (settings.proState !== 'paid') return respond(config, 409, {code: 409, status: 'not_paid'});
+    const body = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : (config.data || {});
+    const kind = body.kind === 'basic' ? 'basic' : 'unlim';
+    const id = `demo-network-${4 + demoIssued.length}`;
+    demoIssued.push({id, kind});
+    return respond(config, 200, {code: 200, status: 'issued', kind, key_name: id, stored: true, active: 3 + demoIssued.length});
   }
 
   if (method === 'get' && path === '/pro/network-keys') {

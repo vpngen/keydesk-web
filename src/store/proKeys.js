@@ -77,6 +77,20 @@ export const useProKeysStore = defineStore('proKeys', () => {
     return key;
   };
 
+  /**
+   * Новый PRO-ключ сети через узел и министерство. Возвращает ответ министерства;
+   * при успехе список обновляется сразу и ещё дважды с паузой, пока партнёр
+   * не отдаст новый ключ в списке (обычно секунды).
+   */
+  const issueNetworkKey = async (kind) => {
+    const answer = await proApi.issueProNetworkKey(kind);
+    if (answer.status === 'issued' || answer.status === 'duplicate_request') {
+      await fetchNetworkKeys();
+      [3000, 8000].forEach((ms) => setTimeout(() => fetchNetworkKeys(), ms));
+    }
+    return answer;
+  };
+
   /** Название / «продал за» PRO-ключа сети (хранит узел); в списке обновляем сразу. */
   const patchNetworkKeyMeta = async (id, fields) => {
     await proApi.patchProNetworkKeyMeta(id, fields);
@@ -123,6 +137,7 @@ export const useProKeysStore = defineStore('proKeys', () => {
     networkKeys,
     networkKeysError,
     fetchNetworkKeys,
+    issueNetworkKey,
     patchKeyMeta,
     patchNetworkKeyMeta,
     setKeyOff,

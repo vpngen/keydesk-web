@@ -123,6 +123,7 @@ import {networkKeyCard} from '@/utils/proNetworkKeys';
 import {useProKeysFilterStore} from '@/store/proKeysFilter';
 import {useProToastStore} from '@/store/proToast';
 import {useProfileStore} from '@/store/profile';
+import {useProSubscription} from '@/composables/useProSubscription';
 import {GENERATOR_BOT_URL} from '@/assets/constants/proConstants';
 import {statusOf, isPaid, accessString, availableProtos, defaultFormat, isInactive30} from '@/utils/proKeys';
 import {daysSinceVisit} from '@/utils/proFormat';
@@ -137,12 +138,56 @@ const toastStore = useProToastStore();
 const {keysList, brigadierName, brigadeName, isLoaded, loadError, freeCount, paidCount, protoByKey, formatByKey, networkKeys} = storeToRefs(proKeysStore);
 const {uuid: brigadeRef} = storeToRefs(useProfileStore());
 
-// PRO-ключи выпускает ministry через бота: deep link несёт id бригады из
-// токена и вид ключа, выбранный здесь, бот сразу выпускает (PRO_STATE_TRIAL.md 8.8). Список здесь
-// обновляется раз в 10 с, как VIP-ключи в обычной раскладке.
+// Запасной путь: deep link в бота с id бригады из токена и видом ключа, бот
+// выпускает через министерство (PRO_STATE_TRIAL.md 8.8).
 const openNetworkBot = (kind) => {
   const ref = brigadeRef.value ? `prokey_${brigadeRef.value}_${kind}` : 'prokey';
   window.open(`${GENERATOR_BOT_URL}?start=${ref}`, '_blank');
+};
+
+// Основной путь: узел сам несёт запрос в министерство (PRO_STATE_TRIAL.md 10),
+// ключ появляется в списке за секунды. Без помощника на узле или без сети до
+// министерства - в бота, как раньше. Список обновляется раз в 10 с.
+const {state: proState} = useProSubscription();
+const issuing = ref(false);
+
+const requestNetworkKey = async (kind) => {
+  if (issuing.value) return;
+  issuing.value = true;
+  try {
+    const answer = await proKeysStore.issueNetworkKey(kind);
+    const kindName = t(`pro.network.kind.${kind}`);
+    switch (answer.status) {
+      case 'issued':
+      case 'duplicate_request':
+        toastStore.show(t('pro.network.issue.issued', {kind: kindName}));
+        break;
+      case 'not_paid':
+        toastStore.show(t('pro.network.issue.notPaid'));
+        break;
+      case 'rate_limited': {
+        const until = answer.until ? new Date(answer.until) : null;
+        toastStore.show(until && !Number.isNaN(until.getTime())
+          ? t('pro.network.issue.rateLimitedUntil', {time: until.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})})
+          : t('pro.network.issue.rateLimited'));
+        break;
+      }
+      case 'cap_reached':
+        toastStore.show(t('pro.network.issue.cap'));
+        break;
+      case 'issuer_off':
+      case 'ministry_unreachable':
+      case 'partner_off':
+      case 'unreachable':
+        toastStore.show(t('pro.network.issue.fallback'));
+        openNetworkBot(kind);
+        break;
+      default:
+        toastStore.show(t('pro.network.issue.failed'));
+    }
+  } finally {
+    issuing.value = false;
+  }
 };
 
 let networkTimer = null;
@@ -259,9 +304,11 @@ const openConfirm = (key, kind) => {
 const showDialogKind = ref(false);
 const kindTiers = ref(['free', 'basic', 'unlim']);
 
+// В триале лишних PRO-ключей нет (только три включённых), виды PRO в выборе
+// не показываем; решение про триал открыто (PRO_STATE_TRIAL.md 8.13).
 const openCreate = () => {
   openMenuId.value = null;
-  kindTiers.value = ['free', 'basic', 'unlim'];
+  kindTiers.value = proState.value === 'trial' ? ['free'] : ['free', 'basic', 'unlim'];
   showDialogKind.value = true;
 };
 
@@ -276,7 +323,7 @@ const chooseFree = () => {
 
 const chooseNetwork = (kind) => {
   closeKind();
-  openNetworkBot(kind);
+  requestNetworkKey(kind);
 };
 
 const closeCreate = () => {

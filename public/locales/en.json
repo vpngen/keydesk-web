@@ -1307,13 +1307,22 @@
         "basic": {
           "name": "PRO Basic",
           "price": "with the PRO subscription",
-          "desc": "A key of the PRO network on a separate address, regular speed. Issued through the bot in a minute and shows up here by itself."
+          "desc": "A PRO network key on its own address, regular speed. Issued in a few seconds and shows up here by itself."
         },
         "unlim": {
           "name": "PRO Unlim",
           "price": "with the PRO subscription",
-          "desc": "A key of the PRO network with no traffic limits. Issued through the bot in a minute and shows up here by itself."
+          "desc": "A PRO network key without traffic limits. Issued in a few seconds and shows up here by itself."
         }
+      },
+      "issue": {
+        "issued": "{kind} is being issued; it shows up in the list in a few seconds.",
+        "notPaid": "A trial has the three included keys only. Extra keys come with a paid PRO.",
+        "rateLimited": "Too many key requests, try again later.",
+        "rateLimitedUntil": "Too many key requests, the next one is possible at {time}.",
+        "cap": "This brigade has reached its key limit.",
+        "fallback": "The node could not reach the ministry, continuing in the bot.",
+        "failed": "Couldn't issue the key. Try later or write to support."
       }
     }
   }

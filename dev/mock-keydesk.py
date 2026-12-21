@@ -80,6 +80,8 @@ def user(name, status, hours_ago, person, desc, link, quota=100.0, sold=0, label
 
 WIKI = "https://ru.wikipedia.org/wiki/"
 NETWORK_LABELS = {}
+# PRO keys "issued" by the keydesk button during this run (POST /pro/network-keys).
+NETWORK_ISSUED = []
 
 PRO_PRICES = {"subscription_cents": 2000, "first_month_cents": 1000, "extra_key_cents": 200, "included_keys": 3, "currency": "EUR"}
 
@@ -102,6 +104,7 @@ def network_keys():
         {"id": "mock-network-4", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea", "expires_at": _iso(NOW + timedelta(days=20)),
          "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey4"},
     ]
+    keys.extend(NETWORK_ISSUED)
     for k in keys:
         k["label"] = NETWORK_LABELS.get(k["id"], {}).get("label", "")
         k["sold_for_cents"] = NETWORK_LABELS.get(k["id"], {}).get("sold_for_cents", 0)
@@ -298,6 +301,26 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"data": [{"user_id": "vip-demo-1", "good_content": "http://127.0.0.1:8090/vgc://demo-vip-key"}]})
         if path.startswith("/messages/") and path.endswith("/read"):
             return self._json(200, {})
+        if path == "/pro/network-keys":
+            # keydesk POST /pro/network-keys {kind}: the node asks the ministry through its
+            # issuer helper and passes the ministry's answer through (PRO_STATE_TRIAL.md 10)
+            if self.pro_state not in ("trial", "paid"):
+                return self._json(403, {"code": 403, "status": "not_pro"})
+            if self.pro_state != "paid":
+                return self._json(409, {"code": 409, "status": "not_paid", "message": "a trial has the included keys only"})
+            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(length) or b"{}")
+            except ValueError:
+                body = {}
+            kind = body.get("kind")
+            if kind not in ("basic", "unlim"):
+                return self._json(400, {"code": 400, "status": "bad_args", "message": "kind must be basic or unlim"})
+            n = 5 + len(NETWORK_ISSUED)
+            product = "6483dac0-72a3-43b5-9e9b-85e55ed19bdb" if kind == "basic" else "fb920f9a-c967-42dd-a452-7d7f568b4eea"
+            NETWORK_ISSUED.append({"id": f"mock-network-{n}", "kind": kind, "product_id": product, "expires_at": _iso(NOW + timedelta(days=30)),
+                                   "content": f"https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey{n}"})
+            return self._json(200, {"code": 200, "status": "issued", "kind": kind, "key_name": f"VPN_{n}_1", "stored": True, "active": 4 + len(NETWORK_ISSUED)})
         if path == "/user":
             n = len(USERS)
             u = user(f"Новый Ключ {n}", "black", None, "", "", "")

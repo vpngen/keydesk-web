@@ -319,19 +319,53 @@ export async function fetchProAnalytics(keys = []) {
 // Мок-стенд и демо-файл: включённый набор свежей PRO-бригады, три PRO Unlim на
 // месяц, ссылки выдуманные. На узле список приходит только с реального бэкенда.
 const mockNetworkMeta = {};
+// Мок: ключи, «выпущенные» кнопкой за эту сессию стенда.
+const mockNetworkIssued = [];
 
 function mockNetworkKeys() {
   const until = new Date();
   until.setMonth(until.getMonth() + 1);
-  return [1, 2, 3].map((n) => ({
-    id: `demo-network-${n}`,
-    kind: 'unlim',
+  const base = [1, 2, 3].map((n) => ({id: `demo-network-${n}`, kind: 'unlim'}));
+  return base.concat(mockNetworkIssued).map((k) => ({
+    id: k.id,
+    kind: k.kind,
     productId: '',
-    expiresAt: until.toISOString(),
-    content: `https://vpn.works/p/demo-pro-${n}`,
-    label: mockNetworkMeta[`demo-network-${n}`]?.label || '',
-    sold: mockNetworkMeta[`demo-network-${n}`]?.sold || 0,
+    expiresAt: k.expiresAt || until.toISOString(),
+    content: `https://vpn.works/p/${k.id}`,
+    label: mockNetworkMeta[k.id]?.label || '',
+    sold: mockNetworkMeta[k.id]?.sold || 0,
   }));
+}
+
+/**
+ * Новый PRO-ключ сети прямо из ключницы: POST /pro/network-keys {kind}. Узел
+ * несёт запрос в министерство через свой помощник, ответ министерства
+ * возвращается как есть: {code, status, message, kind, key_name, stored, active,
+ * until}. Статусы: issued | not_paid | rate_limited | cap_reached |
+ * duplicate_request | no_billing_user | billing_mismatch | partner_error |
+ * partner_off | issuer_off (на узле нет помощника) | unreachable (сеть).
+ * Ошибки HTTP не бросаются: ответ с кодом возвращается вызывающему.
+ */
+export async function issueProNetworkKey(kind) {
+  await ensureToken();
+  if (!isRealPro() && !isDevOrStageHost) {
+    const state = devKnob('proState') || 'trial';
+    if (state !== 'paid') return {code: 409, status: 'not_paid', kind};
+    const until = new Date();
+    until.setMonth(until.getMonth() + 1);
+    const id = `demo-network-${4 + mockNetworkIssued.length}`;
+    mockNetworkIssued.push({id, kind, expiresAt: until.toISOString()});
+    return {code: 200, status: 'issued', kind, key_name: id, stored: true, active: 3 + mockNetworkIssued.length};
+  }
+  try {
+    const r = await withAuthRetry(() => axios.post(`${apiLink}/pro/network-keys`, {kind}));
+    return {code: 200, ...(r.data || {}), status: r.data?.status || 'issued'};
+  } catch (error) {
+    const resp = error?.response;
+    if (!resp) return {code: 0, status: 'unreachable', kind};
+    const data = resp.data && typeof resp.data === 'object' ? resp.data : {};
+    return {code: resp.status, ...data, status: data.status || 'error', kind};
+  }
 }
 
 /**
