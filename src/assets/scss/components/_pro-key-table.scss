@@ -436,6 +436,30 @@ $narrow: 767px;
 	}
 }
 
+// Новый PRO-ключ в таблице: красная рамка строки «пингует» пять секунд.
+.pro-key-table__row--pulse {
+	animation: pro-row-pulse 1s ease-out 5;
+
+	@media (prefers-reduced-motion: reduce) {
+		box-shadow: inset 0 0 0 3px v.$pro-color-red;
+		animation: none;
+	}
+}
+
+@keyframes pro-row-pulse {
+	0% {
+		box-shadow: inset 0 0 0 0 rgba(168, 52, 42, 0.9);
+	}
+
+	50% {
+		box-shadow: inset 0 0 0 3px rgba(168, 52, 42, 0.9);
+	}
+
+	100% {
+		box-shadow: inset 0 0 0 0 rgba(168, 52, 42, 0);
+	}
+}
+
 // Иконки в ячейке действий: высокая зона нажатия (в ширину места на две по 44 нет), видимый фокус.
 .pro-key-table__gear,
 .pro-key-table__copy,

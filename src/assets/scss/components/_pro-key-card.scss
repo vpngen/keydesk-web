@@ -362,6 +362,31 @@
 	transition: box-shadow 0.4s;
 }
 
+// Новый PRO-ключ только что появился: красная рамка «пингует» пять секунд.
+.pro-key-card--pulse {
+	border-color: v.$pro-color-red;
+	animation: pro-card-pulse 1s ease-out 5;
+
+	@media (prefers-reduced-motion: reduce) {
+		box-shadow: 0 0 0 3px v.$pro-color-red, 4px 4px 0 rgba(33, 30, 25, 0.14);
+		animation: none;
+	}
+}
+
+@keyframes pro-card-pulse {
+	0% {
+		box-shadow: 0 0 0 0 rgba(168, 52, 42, 0.8), 4px 4px 0 rgba(33, 30, 25, 0.14);
+	}
+
+	70% {
+		box-shadow: 0 0 0 14px rgba(168, 52, 42, 0), 4px 4px 0 rgba(33, 30, 25, 0.14);
+	}
+
+	100% {
+		box-shadow: 0 0 0 0 rgba(168, 52, 42, 0), 4px 4px 0 rgba(33, 30, 25, 0.14);
+	}
+}
+
 // Иконки карточки: зона нажатия ≥ 44px без изменения рисунка, видимый фокус.
 .pro-key-card__gear,
 .pro-key-card__note-icon {

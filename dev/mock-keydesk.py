@@ -81,7 +81,10 @@ def user(name, status, hours_ago, person, desc, link, quota=100.0, sold=0, label
 WIKI = "https://ru.wikipedia.org/wiki/"
 NETWORK_LABELS = {}
 # PRO keys "issued" by the keydesk button during this run (POST /pro/network-keys).
+# Each carries ready_at: with --issue-delay the key shows up in the list only after that
+# moment and the POST answers 202 queued, like the real spool -> ministry -> partner path.
 NETWORK_ISSUED = []
+ISSUE_DELAY = 0
 
 PRO_PRICES = {"subscription_cents": 2000, "first_month_cents": 1000, "extra_key_cents": 200, "included_keys": 3, "currency": "EUR"}
 
@@ -104,7 +107,9 @@ def network_keys():
         {"id": "mock-network-4", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea", "expires_at": _iso(NOW + timedelta(days=20)),
          "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey4"},
     ]
-    keys.extend(NETWORK_ISSUED)
+    now = datetime.now(timezone.utc)
+    # ready_at is bookkeeping only: never in the answer (datetime is not JSON)
+    keys.extend({f: v for f, v in k.items() if f != "ready_at"} for k in NETWORK_ISSUED if k.get("ready_at") is None or k["ready_at"] <= now)
     for k in keys:
         k["label"] = NETWORK_LABELS.get(k["id"], {}).get("label", "")
         k["sold_for_cents"] = NETWORK_LABELS.get(k["id"], {}).get("sold_for_cents", 0)
@@ -318,8 +323,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"code": 400, "status": "bad_args", "message": "kind must be basic or unlim"})
             n = 5 + len(NETWORK_ISSUED)
             product = "6483dac0-72a3-43b5-9e9b-85e55ed19bdb" if kind == "basic" else "fb920f9a-c967-42dd-a452-7d7f568b4eea"
+            ready_at = datetime.now(timezone.utc) + timedelta(seconds=ISSUE_DELAY)
             NETWORK_ISSUED.append({"id": f"mock-network-{n}", "kind": kind, "product_id": product, "expires_at": _iso(NOW + timedelta(days=30)),
-                                   "content": f"https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey{n}"})
+                                   "content": f"https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey{n}", "ready_at": ready_at})
+            if ISSUE_DELAY > 0:
+                return self._json(202, {"code": 202, "status": "queued", "kind": kind, "message": "queued for the ministry"})
             return self._json(200, {"code": 200, "status": "issued", "kind": kind, "key_name": f"VPN_{n}_1", "stored": True, "active": 4 + len(NETWORK_ISSUED)})
         if path == "/user":
             n = len(USERS)
@@ -351,7 +359,11 @@ def main():
     parser.add_argument("--pro-state", default="", choices=["", "trial", "paid", "expired", "cancelled"],
                         help="PRO claims of keydesk feature/pro-tier: pro_state (+ pro_until); trial/paid also set pro=true")
     parser.add_argument("--port", type=int, default=8090)
+    parser.add_argument("--issue-delay", type=int, default=0,
+                        help="seconds before a PRO key requested with POST /pro/network-keys appears in the list (0 = at once, >0 answers 202 queued)")
     args = parser.parse_args()
+    global ISSUE_DELAY
+    ISSUE_DELAY = max(0, args.issue_delay)
 
     Handler.country = args.country
     Handler.vip = args.vip

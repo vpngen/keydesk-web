@@ -96,6 +96,35 @@
 		color: v.$pro-color-ink-soft;
 	}
 
+	// «Генерируем ключ…»: три точки, как у ИИ-чатов, пока узел выпускает PRO-ключ.
+	&__dots {
+		display: inline-flex;
+		align-items: flex-end;
+		margin-left: 8px;
+		gap: 4px;
+
+		i {
+			border-radius: 50%;
+			width: 6px;
+			height: 6px;
+			background: v.$pro-color-red;
+			animation: pro-dialog-dot 1.2s ease-in-out infinite;
+
+			&:nth-child(2) {
+				animation-delay: 0.15s;
+			}
+
+			&:nth-child(3) {
+				animation-delay: 0.3s;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				opacity: 0.6;
+				animation: none;
+			}
+		}
+	}
+
 	&__field-label {
 		font: 400 10px/1 v.$pro-font-narrow;
 		letter-spacing: 0.2em;
@@ -943,5 +972,19 @@
 	&--recommended#{&}--active {
 		border-color: v.$pro-color-green;
 		background: rgba(76, 106, 59, 0.08);
+	}
+}
+
+@keyframes pro-dialog-dot {
+	0%,
+	80%,
+	100% {
+		opacity: 0.25;
+		transform: translateY(0);
+	}
+
+	40% {
+		opacity: 1;
+		transform: translateY(-4px);
 	}
 }

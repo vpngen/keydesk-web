@@ -1324,6 +1324,28 @@
         "cap": "This brigade has reached its key limit.",
         "fallback": "The node could not reach the ministry, continuing in the bot.",
         "failed": "Couldn't issue the key. Try later or write to support."
+      },
+      "progress": {
+        "working": {
+          "title": "Generating your {kind} key",
+          "lead": "Usually 10-25 seconds. You can hide this window - the key shows up in the list on its own.",
+          "button": "Generating…"
+        },
+        "done": {
+          "title": "Your {kind} key is ready",
+          "lead": "It is already in the list, at the top. Copy the link and hand it over.",
+          "button": "Show the key"
+        },
+        "slow": {
+          "title": "Your {kind} key is still on its way",
+          "lead": "Issuing takes longer than usual. The key shows up in the list on its own, you can close this window."
+        },
+        "error": {
+          "title": "{kind} key not issued",
+          "lead": "Could not issue the key. Try again later or contact support."
+        },
+        "hide": "Hide",
+        "close": "Close"
       }
     }
   }

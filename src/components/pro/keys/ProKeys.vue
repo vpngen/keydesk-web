@@ -63,9 +63,11 @@
   <teleport to="#app">
     <ProDialogKeyKind
       v-if="showDialogKind"
+      :issue="networkIssue"
       :tiers="kindTiers"
       @close="closeKind"
       @free="chooseFree"
+      @goto="gotoNetworkKey"
       @pro="chooseNetwork"
     />
     <ProDialogCreateKey
@@ -102,7 +104,7 @@
 </template>
 
 <script setup>
-import {computed, nextTick, onMounted, onUnmounted, ref} from 'vue';
+import {computed, nextTick, onMounted, onUnmounted, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import {storeToRefs} from 'pinia';
 import {useI18n} from 'vue-i18n';
@@ -149,48 +151,33 @@ const openNetworkBot = (kind) => {
 // ключ появляется в списке за секунды. Без помощника на узле или без сети до
 // министерства - в бота, как раньше. Список обновляется раз в 10 с.
 const {state: proState} = useProSubscription();
-const issuing = ref(false);
 
-const requestNetworkKey = async (kind) => {
-  if (issuing.value) return;
-  issuing.value = true;
-  try {
-    const answer = await proKeysStore.issueNetworkKey(kind);
-    const kindName = t(`pro.network.kind.${kind}`);
-    switch (answer.status) {
-      case 'issued':
-      case 'duplicate_request':
-      case 'queued':
-        toastStore.show(t('pro.network.issue.issued', {kind: kindName}));
-        break;
-      case 'already_queued':
-        toastStore.show(t('pro.network.issue.alreadyQueued'));
-        break;
-      case 'not_paid':
-        toastStore.show(t('pro.network.issue.notPaid'));
-        break;
-      case 'rate_limited': {
-        const until = answer.until ? new Date(answer.until) : null;
-        toastStore.show(until && !Number.isNaN(until.getTime())
-          ? t('pro.network.issue.rateLimitedUntil', {time: until.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})})
-          : t('pro.network.issue.rateLimited'));
-        break;
-      }
-      case 'cap_reached':
-        toastStore.show(t('pro.network.issue.cap'));
-        break;
-      case 'issuer_off':
-      case 'ministry_unreachable':
-      case 'partner_off':
-      case 'unreachable':
-        toastStore.show(t('pro.network.issue.fallback'));
-        openNetworkBot(kind);
-        break;
-      default:
-        toastStore.show(t('pro.network.issue.failed'));
+// Ответ узла на запрос PRO-ключа: ok - ключ в пути (ждём его в списке), иначе
+// текст причины; bot - продолжить в боте.
+const issueOutcome = (answer) => {
+  switch (answer.status) {
+    case 'issued':
+    case 'duplicate_request':
+    case 'queued':
+    case 'already_queued':
+      return {ok: true};
+    case 'not_paid':
+      return {text: t('pro.network.issue.notPaid')};
+    case 'rate_limited': {
+      const until = answer.until ? new Date(answer.until) : null;
+      return {text: until && !Number.isNaN(until.getTime())
+        ? t('pro.network.issue.rateLimitedUntil', {time: until.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})})
+        : t('pro.network.issue.rateLimited')};
     }
-  } finally {
-    issuing.value = false;
+    case 'cap_reached':
+      return {text: t('pro.network.issue.cap')};
+    case 'issuer_off':
+    case 'ministry_unreachable':
+    case 'partner_off':
+    case 'unreachable':
+      return {text: t('pro.network.issue.fallback'), bot: true};
+    default:
+      return {text: t('pro.network.issue.failed')};
   }
 };
 
@@ -202,6 +189,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  clearTimeout(issueSlowTimer);
   if (networkTimer) clearInterval(networkTimer);
   networkTimer = null;
 });
@@ -304,7 +292,7 @@ const openConfirm = (key, kind) => {
 };
 
 // «+ Новый ключ» и пустое состояние: сначала «Какой ключ выдаём?». Free идёт в
-// мастер ключа узла, PRO Basic / Unlim уходят в бота с видом ключа.
+// мастер ключа узла, PRO Basic / Unlim выпускаются тут же, в этом окне.
 const showDialogKind = ref(false);
 const kindTiers = ref(['free', 'basic', 'unlim']);
 
@@ -316,18 +304,111 @@ const openCreate = () => {
   showDialogKind.value = true;
 };
 
-const closeKind = () => {
-  showDialogKind.value = false;
+// Выпуск PRO-ключа идёт в том же окне: working -> done (ключ пришёл в список),
+// slow (дольше SLOW_MS, ключ всё равно придёт сам) или error. sent - узел принял
+// запрос; known - id ключей сети до запроса, новый id нужного вида = наш ключ.
+const networkIssue = ref(null);
+const SLOW_MS = 45000;
+// Даже мгновенный ответ узла показывает «Генерируем…» хотя бы MIN_MS: иначе окно
+// мигает и выпуск не замечают.
+const MIN_MS = 1500;
+// Новая карточка пульсирует красной рамкой столько после появления.
+const PULSE_MS = 5000;
+let issueKnownIds = new Set();
+let issueStartedAt = 0;
+let issueSlowTimer = null;
+// Номер текущего запроса: ref оборачивает объект в прокси, поэтому «то же ли это
+// окно» нельзя проверить сравнением объектов, только по номеру.
+let issueSeq = 0;
+
+const stopIssue = () => {
+  clearTimeout(issueSlowTimer);
+  issueSlowTimer = null;
+  networkIssue.value = null;
 };
+
+const closeKind = () => {
+  const issue = networkIssue.value;
+  showDialogKind.value = false;
+  if (issue && issue.sent && (issue.state === 'working' || issue.state === 'slow')) {
+    // Свернули, пока ключ выпускается: следим дальше, при появлении подсветим и скажем тостом.
+    toastStore.show(t('pro.network.issue.issued', {kind: t(`pro.network.kind.${issue.kind}`)}));
+    networkIssue.value = {...issue, hidden: true};
+    return;
+  }
+  if (issue && issue.state === 'done' && issue.keyId) {
+    // «Показать ключ» или крестик после «готово»: новая карточка пульсирует.
+    const id = issue.keyId;
+    stopIssue();
+    gotoKey({id}, {pulse: true});
+    return;
+  }
+  stopIssue();
+};
+
+const checkIssuedKey = () => {
+  const issue = networkIssue.value;
+  if (!issue || !issue.sent || (issue.state !== 'working' && issue.state !== 'slow')) return;
+  const fresh = networkKeys.value.find((k) => k.kind === issue.kind && !issueKnownIds.has(k.id));
+  if (!fresh) return;
+  const wait = MIN_MS - (Date.now() - issueStartedAt);
+  if (wait > 0) {
+    setTimeout(checkIssuedKey, wait);
+    return;
+  }
+  clearTimeout(issueSlowTimer);
+  const keyId = `partner-${fresh.id}`;
+  if (issue.hidden) {
+    // Окно свёрнуто: ключ пришёл, говорим тостом, показываем и подсвечиваем.
+    stopIssue();
+    toastStore.show(t('pro.network.progress.done.title', {kind: t(`pro.network.kind.${issue.kind}`)}));
+    gotoKey({id: keyId}, {pulse: true});
+    return;
+  }
+  networkIssue.value = {...issue, state: 'done', keyId};
+};
+
+watch(networkKeys, checkIssuedKey);
 
 const chooseFree = () => {
   closeKind();
   showDialogCreate.value = true;
 };
 
-const chooseNetwork = (kind) => {
+const chooseNetwork = async (kind) => {
+  if (networkIssue.value) return;
+  issueKnownIds = new Set(networkKeys.value.map((k) => k.id));
+  issueStartedAt = Date.now();
+  issueSeq += 1;
+  const seq = issueSeq;
+  networkIssue.value = {kind, state: 'working'};
+  let answer;
+  try {
+    answer = await proKeysStore.issueNetworkKey(kind);
+  } catch {
+    answer = {status: 'failed'};
+  }
+  const outcome = issueOutcome(answer);
+  if (outcome.bot) openNetworkBot(kind);
+  // Окно закрыли, пока узел отвечал: итог - тостом, как раньше.
+  if (!networkIssue.value || issueSeq !== seq) {
+    toastStore.show(outcome.ok ? t('pro.network.issue.issued', {kind: t(`pro.network.kind.${kind}`)}) : outcome.text);
+    return;
+  }
+  if (!outcome.ok) {
+    networkIssue.value = {kind, state: 'error', text: outcome.text};
+    return;
+  }
+  networkIssue.value = {kind, state: 'working', sent: true};
+  checkIssuedKey();
+  issueSlowTimer = setTimeout(() => {
+    if (networkIssue.value?.state === 'working') networkIssue.value = {...networkIssue.value, state: 'slow'};
+  }, SLOW_MS);
+};
+
+// «Показать ключ»: закрытие окна в состоянии done само ведёт к ключу и подсвечивает его.
+const gotoNetworkKey = () => {
   closeKind();
-  requestNetworkKey(kind);
 };
 
 const closeCreate = () => {
@@ -345,19 +426,23 @@ onMounted(() => {
 
 // «Перейти к ключу»: закрыть диалог, снять поиск/фильтры, которые прячут
 // новый ключ (вид карточки⇄таблица сохраняем), проскроллить и подсветить.
-const gotoKey = async (key) => {
+// pulse: красная пульсирующая рамка PULSE_MS (новый PRO-ключ), иначе короткая вспышка.
+const gotoKey = async (key, {pulse = false} = {}) => {
   closeCreate();
   if (!key) return;
-  if (!filteredKeys.value.some((k) => k.id === key.id)) {
+  if (!displayKeys.value.some((k) => k.id === key.id)) {
     filterStore.reset();
   }
   await nextTick();
   const el = document.querySelector(`[data-key-id="${key.id}"]`);
   if (!el) return;
-  const flashClass = el.classList.contains('pro-key-table__row') ? 'pro-key-table__row--flash' : 'pro-key-card--flash';
+  const isRow = el.classList.contains('pro-key-table__row');
+  const base = isRow ? 'pro-key-table__row' : 'pro-key-card';
+  const cls = `${base}--${pulse ? 'pulse' : 'flash'}`;
   el.scrollIntoView({behavior: 'smooth', block: 'center'});
-  el.classList.add(flashClass);
-  setTimeout(() => el.classList.remove(flashClass), 2500);
+  el.classList.remove(`${base}--flash`, `${base}--pulse`);
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), pulse ? PULSE_MS : 2500);
 };
 
 const clearFilters = () => {
