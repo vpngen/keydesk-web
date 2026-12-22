@@ -6,10 +6,15 @@
 export const DEFAULT_PRO_PRICES = {
   subscription_cents: 2000,
   first_month_cents: 1000,
-  extra_key_cents: 200,
+  extra_basic_cents: 200,
+  extra_unlim_cents: 400,
   included_keys: 3,
   currency: 'EUR',
 };
+
+// Цена дополнительного ключа за месяц по виду: Unlim дороже, неизвестный вид
+// считается как Basic (так же в keydesk/proinvoice.go).
+export const extraKeyCents = (prices, kind) => (kind === 'unlim' ? prices.extra_unlim_cents : prices.extra_basic_cents);
 
 const DAY = 86400000;
 const TRIAL_DAYS = 14;
@@ -75,6 +80,8 @@ export function estimateProInvoice({state, until, since, keys = [], prices = DEF
     return String(a.key.id).localeCompare(String(b.key.id));
   });
 
+  // В триале дополнительные ключи бесплатны (решение 39): строки есть, суммы нули.
+  const free = state === 'trial';
   let extra = 0;
   lives.forEach((life, i) => {
     if (i < prices.included_keys) return;
@@ -96,9 +103,10 @@ export function estimateProInvoice({state, until, since, keys = [], prices = DEF
       label: life.key.label || '',
       days,
       period_days: monthDays,
-      amount_cents: prorate(prices.extra_key_cents, days, monthDays),
+      amount_cents: free ? 0 : prorate(extraKeyCents(prices, life.key.kind), days, monthDays),
       accrued_days: soFar,
-      accrued_cents: prorate(prices.extra_key_cents, soFar, monthDays),
+      accrued_cents: free ? 0 : prorate(extraKeyCents(prices, life.key.kind), soFar, monthDays),
+      ...(free ? {free: true} : {}),
     });
     extra += 1;
   });
@@ -140,6 +148,8 @@ export function mapProInvoices(raw = {}) {
       amountCents: l.amount_cents || 0,
       accruedDays: l.accrued_days || 0,
       accruedCents: l.accrued_cents || 0,
+      free: l.free === true,
+      endedAt: l.ended_at || '',
     })),
   } : null;
 
@@ -149,7 +159,8 @@ export function mapProInvoices(raw = {}) {
     prices: {
       subscriptionCents: prices.subscription_cents,
       firstMonthCents: prices.first_month_cents,
-      extraKeyCents: prices.extra_key_cents,
+      extraBasicCents: prices.extra_basic_cents,
+      extraUnlimCents: prices.extra_unlim_cents,
       includedKeys: prices.included_keys,
       currency: prices.currency || 'EUR',
     },

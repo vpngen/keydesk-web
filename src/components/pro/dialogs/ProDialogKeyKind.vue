@@ -35,7 +35,8 @@ const props = defineProps({
     type: Array,
     default: () => ['free', 'basic', 'unlim'],
   },
-  // {kind, state: 'working' | 'done' | 'slow' | 'error', text?}
+  // {kind, state: 'working' | 'done' | 'slow' | 'error' | 'limit', text?}; limit - лимит
+  // ключей вида в триале, предупреждение с текстом узла, не ошибка
   issue: {
     type: Object,
     default: null,

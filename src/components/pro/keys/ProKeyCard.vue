@@ -26,9 +26,9 @@
             <SvgIcon name="pro-note"/>
           </button>
         </div>
-        <div v-if="partner" class="pro-key-card__status pro-key-card__status--ok">
+        <div v-if="partner" :class="keyItem.revoking ? 'pro-key-card__status--off' : 'pro-key-card__status--ok'" class="pro-key-card__status">
           <span class="pro-key-card__status-dot"></span>
-          <span>{{ t('pro.status.ok') }}</span><template v-if="hasName"><span class="pro-key-card__status-sep">·</span><span>{{ keyItem.defaultName }}</span></template>
+          <span>{{ keyItem.revoking ? t('pro.network.revoke.status') : t('pro.status.ok') }}</span><template v-if="hasName"><span class="pro-key-card__status-sep">·</span><span>{{ keyItem.defaultName }}</span></template>
         </div>
         <div v-else :class="`pro-key-card__status--${status}`" class="pro-key-card__status">
           <span class="pro-key-card__status-dot"></span>
@@ -102,7 +102,7 @@
       </div>
       <div class="pro-key-card__footer-spacer"></div>
       <button
-        v-if="!isDead && !partner"
+        v-if="!isDead && !(partner && keyItem.revoking)"
         ref="gearRef"
         :aria-label="t('pro.card.actions')"
         :title="t('pro.card.actions')"
@@ -113,15 +113,16 @@
         ⚙
       </button>
       <ProKeyMenu
-        v-if="menuOpen && !partner"
-        :copy-label="copyLabel"
+        v-if="menuOpen && !(partner && keyItem.revoking)"
+        :copy-label="partner ? t('pro.network.copy') : copyLabel"
         :has-name="hasName"
         :has-note="hasNote"
         :has-sold="Boolean(keyItem.sold)"
+        :partner="partner"
         variant="card"
         @close="onMenuClose"
         @copy="emit('copy', keyItem)"
-        @deactivate="emit('open-confirm', keyItem, 'off')"
+        @deactivate="emit('open-confirm', keyItem, partner ? 'partner_off' : 'off')"
         @delete="emit('open-confirm', keyItem, 'del')"
         @note="emit('open-note', keyItem)"
         @rename="emit('open-name', keyItem)"

@@ -43,7 +43,7 @@
           <div v-for="(line, i) in lines" :key="i" class="pro-invoices__state-line">
             <span class="pro-invoices__state-line-name">{{ line.title }}</span>
             <span v-if="line.detail" class="pro-invoices__state-line-detail">{{ line.detail }}</span>
-            <span class="pro-invoices__state-line-sum">{{ sum(line.amountCents) }}</span>
+            <span class="pro-invoices__state-line-sum">{{ line.free ? t('pro.invoices.estimate.freeInTrial') : sum(line.amountCents) }}</span>
           </div>
           <div class="pro-invoices__state-line pro-invoices__state-line--total">
             <span class="pro-invoices__state-line-name">{{ t('pro.invoices.estimate.total') }}</span>
@@ -72,8 +72,12 @@
           <div class="pro-invoices__total-value">{{ sum(prices.firstMonthCents) }}</div>
         </div>
         <div class="pro-invoices__total">
-          <div class="pro-invoices__total-label">{{ t('pro.invoices.prices.extraKey') }}</div>
-          <div class="pro-invoices__total-value">{{ t('pro.invoices.prices.perMonth', {sum: sum(prices.extraKeyCents)}) }}</div>
+          <div class="pro-invoices__total-label">{{ t('pro.invoices.prices.extraBasic') }}</div>
+          <div class="pro-invoices__total-value">{{ t('pro.invoices.prices.perMonth', {sum: sum(prices.extraBasicCents)}) }}</div>
+        </div>
+        <div class="pro-invoices__total">
+          <div class="pro-invoices__total-label">{{ t('pro.invoices.prices.extraUnlim') }}</div>
+          <div class="pro-invoices__total-value">{{ t('pro.invoices.prices.perMonth', {sum: sum(prices.extraUnlimCents)}) }}</div>
         </div>
         <div class="pro-invoices__total">
           <div class="pro-invoices__total-label">{{ t('pro.invoices.prices.included') }}</div>
@@ -157,7 +161,12 @@ const lines = computed(() => (next.value?.lines || []).map((line) => {
     ? t('pro.invoices.estimate.fullMonth')
     : t('pro.invoices.estimate.days', {days: line.days, total: line.periodDays});
   const soFar = t('pro.invoices.estimate.daysSoFar', {days: line.accruedDays});
-  return {title, detail: `${soFar} · ${period}`, amountCents: line.amountCents};
+  // Выключенный бригадиром ключ: считается до дня выключения, прожитые дни остаются (решение 39).
+  if (line.endedAt) {
+    const ended = t('pro.invoices.estimate.endedOn', {date: formatShort(new Date(line.endedAt))});
+    return {title, detail: line.free ? ended : `${ended} · ${period}`, amountCents: line.amountCents, free: line.free};
+  }
+  return {title, detail: line.free ? period : `${soFar} · ${period}`, amountCents: line.amountCents, free: line.free};
 }));
 
 const includedText = computed(() => t('pro.invoices.estimate.included', {

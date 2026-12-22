@@ -16,23 +16,39 @@
           {{ copyLabel || t('pro.menu.copy') }}
         </button>
       </template>
-      <button class="pro-key-menu__item" role="menuitem" type="button" @click="emit('rename')">
-        {{ hasName ? t('pro.menu.rename') : t('pro.menu.addName') }}
-      </button>
-      <button class="pro-key-menu__item" role="menuitem" type="button" @click="emit('note')">
-        {{ hasNote ? t('pro.menu.comment') : t('pro.menu.addComment') }}
-        <span v-if="hasNote" class="pro-key-menu__dot"></span>
-      </button>
-      <button class="pro-key-menu__item" role="menuitem" type="button" @click="emit('sold')">
-        {{ hasSold ? t('pro.menu.sold') : t('pro.menu.setSold') }}
-      </button>
-      <div v-if="variant === 'card'" class="pro-key-menu__section pro-key-menu__section--bordered">{{ t('pro.menu.sectionDanger') }}</div>
-      <button class="pro-key-menu__item pro-key-menu__item--danger" role="menuitem" type="button" @click="emit('deactivate')">
-        {{ t('pro.menu.deactivate') }}
-      </button>
-      <button class="pro-key-menu__item pro-key-menu__item--danger" role="menuitem" type="button" @click="emit('delete')">
-        {{ t('pro.menu.delete') }}
-      </button>
+      <!-- PRO-ключ сети (partner): имя и цену правят с карточки, комментария
+           нет; из опасного только выключение у партнёра (решение 39). -->
+      <template v-if="partner">
+        <button class="pro-key-menu__item" role="menuitem" type="button" @click="emit('rename')">
+          {{ hasName ? t('pro.menu.rename') : t('pro.menu.addName') }}
+        </button>
+        <button class="pro-key-menu__item" role="menuitem" type="button" @click="emit('sold')">
+          {{ hasSold ? t('pro.menu.sold') : t('pro.menu.setSold') }}
+        </button>
+        <div v-if="variant === 'card'" class="pro-key-menu__section pro-key-menu__section--bordered">{{ t('pro.menu.sectionDanger') }}</div>
+        <button class="pro-key-menu__item pro-key-menu__item--danger" role="menuitem" type="button" @click="emit('deactivate')">
+          {{ t('pro.network.revoke.menu') }}
+        </button>
+      </template>
+      <template v-else>
+        <button class="pro-key-menu__item" role="menuitem" type="button" @click="emit('rename')">
+          {{ hasName ? t('pro.menu.rename') : t('pro.menu.addName') }}
+        </button>
+        <button class="pro-key-menu__item" role="menuitem" type="button" @click="emit('note')">
+          {{ hasNote ? t('pro.menu.comment') : t('pro.menu.addComment') }}
+          <span v-if="hasNote" class="pro-key-menu__dot"></span>
+        </button>
+        <button class="pro-key-menu__item" role="menuitem" type="button" @click="emit('sold')">
+          {{ hasSold ? t('pro.menu.sold') : t('pro.menu.setSold') }}
+        </button>
+        <div v-if="variant === 'card'" class="pro-key-menu__section pro-key-menu__section--bordered">{{ t('pro.menu.sectionDanger') }}</div>
+        <button class="pro-key-menu__item pro-key-menu__item--danger" role="menuitem" type="button" @click="emit('deactivate')">
+          {{ t('pro.menu.deactivate') }}
+        </button>
+        <button class="pro-key-menu__item pro-key-menu__item--danger" role="menuitem" type="button" @click="emit('delete')">
+          {{ t('pro.menu.delete') }}
+        </button>
+      </template>
     </div>
   </teleport>
 </template>
@@ -50,6 +66,8 @@ const props = defineProps({
   hasName: {type: Boolean},
   hasNote: {type: Boolean},
   hasSold: {type: Boolean},
+  // PRO-ключ сети: укороченное меню (см. шаблон).
+  partner: {type: Boolean, default: false},
   // Подпись пункта копирования по выбранному формату/протоколу (карточка).
   copyLabel: {
     type: String,

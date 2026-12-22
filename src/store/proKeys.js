@@ -100,6 +100,21 @@ export const useProKeysStore = defineStore('proKeys', () => {
     networkKeys.value = networkKeys.value.map((k) => (k.id === id ? {...k, ...fields} : k));
   };
 
+  /**
+   * Выключить PRO-ключ сети у партнёра (решение 39): узел ставит запрос
+   * министерству; ключ сразу помечаем «выключается» и через несколько секунд
+   * он сам уйдёт из списка при обновлении.
+   */
+  const revokeNetworkKey = async (id) => {
+    const answer = await proApi.revokeProNetworkKey(id);
+    if (answer?.code >= 200 && answer?.code < 300) {
+      const at = new Date().toISOString();
+      networkKeys.value = networkKeys.value.map((k) => (k.id === id ? {...k, revokeRequestedAt: at} : k));
+      [4000, 10000, 20000].forEach((ms) => setTimeout(() => fetchNetworkKeys(), ms));
+    }
+    return answer;
+  };
+
   /** Название / комментарий / «продал за». */
   const patchKeyMeta = async (id, fields) => {
     await proApi.patchProKeyMeta(id, fields);
@@ -143,6 +158,7 @@ export const useProKeysStore = defineStore('proKeys', () => {
     issueNetworkKey,
     patchKeyMeta,
     patchNetworkKeyMeta,
+    revokeNetworkKey,
     setKeyOff,
     removeKey,
     setKeyProto,

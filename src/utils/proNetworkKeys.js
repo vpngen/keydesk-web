@@ -26,5 +26,9 @@ export function networkKeyCard(key, index, t) {
     kind: key.kind,
     expiresAt: key.expiresAt,
     partner: true,
+    // revoking - бригадир выключил ключ из ключницы, министерство отзывает
+    // его у партнёра; через несколько секунд ключ уйдёт из списка.
+    revoking: Boolean(key.revokeRequestedAt),
+    revokeRequestedAt: key.revokeRequestedAt || '',
   };
 }

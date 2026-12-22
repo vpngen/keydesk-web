@@ -84,9 +84,15 @@ NETWORK_LABELS = {}
 # Each carries ready_at: with --issue-delay the key shows up in the list only after that
 # moment and the POST answers 202 queued, like the real spool -> ministry -> partner path.
 NETWORK_ISSUED = []
+# PRO keys switched off from the keydesk during this run (DELETE /pro/network-keys/<id>):
+# id -> {"at": datetime, "key": the key as it was}. Listed as going for REVOKE_LINGER
+# seconds, then dropped as the partner would; the invoice still bills the lived days.
+NETWORK_REVOKED = {}
+REVOKE_LINGER = 8
 ISSUE_DELAY = 0
 
-PRO_PRICES = {"subscription_cents": 2000, "first_month_cents": 1000, "extra_key_cents": 200, "included_keys": 3, "currency": "EUR"}
+PRO_PRICES = {"subscription_cents": 2000, "first_month_cents": 1000, "extra_basic_cents": 200, "extra_unlim_cents": 400, "included_keys": 3, "currency": "EUR"}
+TRIAL_MAX = 20  # extra keys of one kind a trial may hold (PRO_TRIAL_MAX_BASIC / _UNLIM on the node and the ministry)
 
 
 def _iso(d):
@@ -110,9 +116,26 @@ def network_keys():
     now = datetime.now(timezone.utc)
     # ready_at is bookkeeping only: never in the answer (datetime is not JSON)
     keys.extend({f: v for f, v in k.items() if f != "ready_at"} for k in NETWORK_ISSUED if k.get("ready_at") is None or k["ready_at"] <= now)
+    keys = [k for k in keys if k["id"] not in NETWORK_REVOKED or (now - NETWORK_REVOKED[k["id"]]["at"]).total_seconds() < REVOKE_LINGER]
     for k in keys:
         k["label"] = NETWORK_LABELS.get(k["id"], {}).get("label", "")
         k["sold_for_cents"] = NETWORK_LABELS.get(k["id"], {}).get("sold_for_cents", 0)
+        if k["id"] in NETWORK_REVOKED:
+            k["revoke_requested_at"] = _iso(NETWORK_REVOKED[k["id"]]["at"])
+    return keys
+
+
+def network_keys_for_invoice():
+    """The listed keys plus the switched-off ones the partner already dropped
+    (keydesk/proinvoice.go takes those from the node's meta): each with its
+    switch-off time, so the estimate bills them up to that day."""
+    keys = network_keys()
+    listed = {k["id"] for k in keys}
+    for kid, rev in NETWORK_REVOKED.items():
+        if kid not in listed:
+            k = dict(rev["key"])
+            k["revoke_requested_at"] = _iso(rev["at"])
+            keys.append(k)
     return keys
 
 
@@ -128,24 +151,37 @@ def invoices(state):
     else:
         lines = [{"kind": "subscription", "variant": "month", "amount_cents": PRO_PRICES["subscription_cents"], "accrued_cents": 0}]
     lives = []
-    for k in network_keys():
+    for k in network_keys_for_invoice():
         exp = datetime.strptime(k["expires_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if k.get("expires_at") else None
         lives.append((exp is not None, exp - timedelta(days=30) if exp else None, exp, k))
     lives.sort(key=lambda x: (x[0], x[1] or NOW, x[3]["id"]))
     extra = 0
     for known, issue, exp, k in lives[PRO_PRICES["included_keys"]:]:
         ceil_days = lambda delta: max(0, -(-delta.total_seconds() // 86400))
+        ended = datetime.strptime(k["revoke_requested_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if k.get("revoke_requested_at") else None
         days, so_far = month_days, ceil_days(NOW - frm)
+        start, end = frm, to
         if known:
             start, end = max(issue, frm), min(exp, to)
+        if ended is not None and ended < end:
+            end = ended
+        if known or ended is not None:
             days = min(month_days, ceil_days(end - start))
             so_far = ceil_days(min(end, NOW) - start)
-        if not days:
+        if days <= 0:
             continue
         so_far = min(so_far, days)
-        price = lambda d: PRO_PRICES["extra_key_cents"] if d >= month_days else round(PRO_PRICES["extra_key_cents"] * d / month_days)
-        lines.append({"kind": "key", "variant": k["kind"], "key_id": k["id"], "label": k["label"], "days": int(days), "period_days": month_days,
-                      "amount_cents": int(price(days)), "accrued_days": int(so_far), "accrued_cents": int(price(so_far))})
+        cents = PRO_PRICES["extra_unlim_cents"] if k["kind"] == "unlim" else PRO_PRICES["extra_basic_cents"]
+        if state == "trial":
+            cents = 0  # decision 39: extra keys are free in the trial
+        price = lambda d: cents if d >= month_days else round(cents * d / month_days)
+        line = {"kind": "key", "variant": k["kind"], "key_id": k["id"], "label": k.get("label", ""), "days": int(days), "period_days": month_days,
+                "amount_cents": int(price(days)), "accrued_days": int(so_far), "accrued_cents": int(price(so_far))}
+        if ended is not None:
+            line["ended_at"] = _iso(ended)
+        if state == "trial":
+            line["free"] = True
+        lines.append(line)
         extra += 1
     return {
         "preliminary": True,
@@ -311,8 +347,6 @@ class Handler(BaseHTTPRequestHandler):
             # issuer helper and passes the ministry's answer through (PRO_STATE_TRIAL.md 10)
             if self.pro_state not in ("trial", "paid"):
                 return self._json(403, {"code": 403, "status": "not_pro"})
-            if self.pro_state != "paid":
-                return self._json(409, {"code": 409, "status": "not_paid", "message": "a trial has the included keys only"})
             length = int(self.headers.get("Content-Length") or 0)
             try:
                 body = json.loads(self.rfile.read(length) or b"{}")
@@ -321,6 +355,13 @@ class Handler(BaseHTTPRequestHandler):
             kind = body.get("kind")
             if kind not in ("basic", "unlim"):
                 return self._json(400, {"code": 400, "status": "bad_args", "message": "kind must be basic or unlim"})
+            if self.pro_state == "trial":
+                # decision 39: free in the trial within TRIAL_MAX per kind beyond the included three Unlim
+                active = sum(1 for k in network_keys() if k["kind"] == kind)
+                extra = max(0, active - (3 if kind == "unlim" else 0))
+                if extra >= TRIAL_MAX:
+                    return self._json(423, {"code": 423, "status": "cap_reached", "kind": kind, "active": active, "max": TRIAL_MAX,
+                                            "message": f"a trial may hold {TRIAL_MAX} extra {kind} keys, this brigade has {extra}"})
             n = 5 + len(NETWORK_ISSUED)
             product = "6483dac0-72a3-43b5-9e9b-85e55ed19bdb" if kind == "basic" else "fb920f9a-c967-42dd-a452-7d7f568b4eea"
             ready_at = datetime.now(timezone.utc) + timedelta(seconds=ISSUE_DELAY)
@@ -345,6 +386,16 @@ class Handler(BaseHTTPRequestHandler):
             before = len(USERS)
             USERS[:] = [u for u in USERS if u["UserID"] != parts[1]]
             return self._json(204 if len(USERS) < before else 404, {})
+        if len(parts) == 3 and parts[0] == "pro" and parts[1] == "network-keys":
+            # keydesk DELETE /pro/network-keys/<id>: the brigadier switches a PRO key off (decision 39);
+            # the node queues it for the ministry (202) and lists the key as going for a few seconds
+            if self.pro_state not in ("trial", "paid"):
+                return self._json(403, {"status": "not_pro", "message": "PRO keys are a PRO feature"})
+            key = next((k for k in network_keys() if k["id"] == parts[2]), None)
+            if key is None:
+                return self._json(404, {"status": "not_found", "message": "no such key of this brigade"})
+            NETWORK_REVOKED.setdefault(parts[2], {"at": datetime.now(timezone.utc), "key": {f: v for f, v in key.items() if f not in ("label", "sold_for_cents", "revoke_requested_at")}})
+            return self._json(202, {"code": 202, "status": "queued", "kind": key["kind"], "message": "switch-off queued for the ministry"})
         return self._json(404, {"message": f"mock: no route for DELETE {path}"})
 
     def log_message(self, fmt, *args):

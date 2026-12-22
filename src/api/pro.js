@@ -321,20 +321,48 @@ export async function fetchProAnalytics(keys = []) {
 const mockNetworkMeta = {};
 // Мок: ключи, «выпущенные» кнопкой за эту сессию стенда.
 const mockNetworkIssued = [];
+// Demo: keys switched off from the keydesk (id -> when); they show as going
+// for a few seconds and then leave the list, as the real partner does.
+const mockNetworkRevoked = {};
 
 function mockNetworkKeys() {
   const until = new Date();
   until.setMonth(until.getMonth() + 1);
   const base = [1, 2, 3].map((n) => ({id: `demo-network-${n}`, kind: 'unlim'}));
-  return base.concat(mockNetworkIssued).map((k) => ({
-    id: k.id,
-    kind: k.kind,
-    productId: '',
-    expiresAt: k.expiresAt || until.toISOString(),
-    content: `https://vpn.works/p/${k.id}`,
-    label: mockNetworkMeta[k.id]?.label || '',
-    sold: mockNetworkMeta[k.id]?.sold || 0,
-  }));
+  return base.concat(mockNetworkIssued)
+    .filter((k) => !mockNetworkRevoked[k.id] || Date.now() - mockNetworkRevoked[k.id] < 8000)
+    .map((k) => ({
+      id: k.id,
+      kind: k.kind,
+      productId: '',
+      expiresAt: k.expiresAt || until.toISOString(),
+      content: `https://vpn.works/p/${k.id}`,
+      label: mockNetworkMeta[k.id]?.label || '',
+      sold: mockNetworkMeta[k.id]?.sold || 0,
+      revokeRequestedAt: mockNetworkRevoked[k.id] ? new Date(mockNetworkRevoked[k.id]).toISOString() : '',
+    }));
+}
+
+/**
+ * Выключить PRO-ключ сети из ключницы: DELETE /pro/network-keys/{id}. Узел
+ * ставит запрос министерству в ту же очередь, что и выпуск; ключ ещё
+ * несколько секунд виден как «выключается», потом уходит из списка. Прожитые
+ * дни остаются в расчёте инвойса (решение 39). Ответ: {code, status, kind}.
+ */
+export async function revokeProNetworkKey(id) {
+  await ensureToken();
+  if (!isRealPro() && !isDevOrStageHost) {
+    mockNetworkRevoked[id] = Date.now();
+    return {code: 202, status: 'queued'};
+  }
+  try {
+    const r = await withAuthRetry(() => axios.delete(`${apiLink}/pro/network-keys/${encodeURIComponent(id)}`));
+    return {code: r.status || 202, ...(r.data || {}), status: r.data?.status || 'queued'};
+  } catch (error) {
+    const data = error?.response?.data;
+    if (data && typeof data === 'object' && data.status) return {code: error.response.status, ...data};
+    throw error;
+  }
 }
 
 /**
@@ -398,6 +426,7 @@ export async function fetchProNetworkKeys() {
     productId: k.product_id || '',
     expiresAt: k.expires_at || '',
     content: k.content || '',
+    revokeRequestedAt: k.revoke_requested_at || '',
   }));
 }
 

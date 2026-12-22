@@ -39,8 +39,8 @@
         {{ kindLabel }}
       </span>
     </div>
-    <div v-if="partner" class="pro-key-table__cell pro-key-table__cell--status pro-key-table__cell--status-ok">
-      <span class="pro-key-table__status-dot"></span>{{ t('pro.status.ok') }}
+    <div v-if="partner" :class="keyItem.revoking ? 'pro-key-table__cell--status-off' : 'pro-key-table__cell--status-ok'" class="pro-key-table__cell pro-key-table__cell--status">
+      <span class="pro-key-table__status-dot"></span>{{ keyItem.revoking ? t('pro.network.revoke.status') : t('pro.status.ok') }}
     </div>
     <div v-else :class="`pro-key-table__cell--status-${status}`" class="pro-key-table__cell pro-key-table__cell--status">
       <span class="pro-key-table__status-dot"></span>{{ statusWord }}
@@ -73,7 +73,7 @@
         ⧉
       </button>
       <button
-        v-if="!partner"
+        v-if="!(partner && keyItem.revoking)"
         ref="gearRef"
         :aria-label="t('pro.card.actions')"
         :title="t('pro.card.actions')"
@@ -87,14 +87,15 @@
       <!-- Меню позиционируется от шестерёнки (телепорт в #app): его не режет
            прокрутка таблицы, при нехватке места снизу раскрывается вверх. -->
       <ProKeyMenu
-        v-if="menuOpen && !partner"
+        v-if="menuOpen && !(partner && keyItem.revoking)"
         :anchor="gearRef"
         :has-name="hasName"
         :has-note="hasNote"
         :has-sold="Boolean(keyItem.sold)"
+        :partner="partner"
         variant="table"
         @close="onMenuClose"
-        @deactivate="emit('open-confirm', keyItem, 'off')"
+        @deactivate="emit('open-confirm', keyItem, partner ? 'partner_off' : 'off')"
         @delete="emit('open-confirm', keyItem, 'del')"
         @note="emit('open-note', keyItem)"
         @rename="emit('open-name', keyItem)"

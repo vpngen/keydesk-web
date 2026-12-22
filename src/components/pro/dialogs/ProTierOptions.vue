@@ -16,7 +16,7 @@
       <div class="pro-option__main">
         <div class="pro-option__head">
           <div class="pro-option__name">{{ t(`${scope}.${tier}.name`) }}</div>
-          <div class="pro-option__price">{{ t(`${scope}.${tier}.price`) }}</div>
+          <div v-if="t(`${scope}.${tier}.price`)" class="pro-option__price">{{ t(`${scope}.${tier}.price`) }}</div>
         </div>
         <div class="pro-option__desc">{{ t(`${scope}.${tier}.desc`) }}</div>
       </div>

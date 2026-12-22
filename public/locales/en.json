@@ -642,12 +642,15 @@
         "keysUnknown": "The PRO key list is unavailable right now; only the subscription is counted.",
         "total": "Total",
         "accrued": "Extra keys accrued to date",
-        "note": "The subscription is charged in full on the invoice date; keys beyond the included ones are charged for the days they worked: the issue day counts, a day costs the monthly price divided by the days of the month. This is an estimate; the invoice and the payment link arrive in the bot."
+        "note": "The subscription is charged in full on the invoice date; keys beyond the included ones are charged for the days they worked: the issue day counts, a day costs the monthly price divided by the days of the month. This is an estimate; the invoice and the payment link arrive in the bot.",
+        "freeInTrial": "free in the trial",
+        "endedOn": "switched off {date}"
       },
       "prices": {
         "subscription": "PRO subscription",
         "firstMonth": "First month",
-        "extraKey": "Key beyond the included",
+        "extraBasic": "Extra Basic key",
+        "extraUnlim": "Extra Unlim key",
         "included": "Included",
         "perMonth": "{sum} / month"
       },
@@ -1306,24 +1309,25 @@
         },
         "basic": {
           "name": "PRO Basic",
-          "price": "with the PRO subscription",
+          "price": "",
           "desc": "A PRO network key on its own address, regular speed. Issued in a few seconds and shows up here by itself."
         },
         "unlim": {
           "name": "PRO Unlim",
-          "price": "with the PRO subscription",
+          "price": "",
           "desc": "A PRO network key without traffic limits. Issued in a few seconds and shows up here by itself."
         }
       },
       "issue": {
         "issued": "{kind} is being issued; it shows up in the list in a few seconds.",
         "alreadyQueued": "A key request is already queued; it shows up in a few seconds.",
-        "notPaid": "A trial has the three included keys only. Extra keys come with a paid PRO.",
+        "notPaid": "PRO is not active right now. Extra keys are issued while the PRO subscription is active.",
         "rateLimited": "Too many key requests, try again later.",
         "rateLimitedUntil": "Too many key requests, the next one is possible at {time}.",
         "cap": "This brigade has reached its key limit.",
         "fallback": "The node could not reach the ministry, continuing in the bot.",
-        "failed": "Couldn't issue the key. Try later or write to support."
+        "failed": "Couldn't issue the key. Try later or write to support.",
+        "capTrial": "A trial may issue up to {max} extra {kind} keys. This limit is reached. Once PRO is paid, keys can be issued further."
       },
       "progress": {
         "working": {
@@ -1345,7 +1349,21 @@
           "lead": "Could not issue the key. Try again later or contact support."
         },
         "hide": "Hide",
-        "close": "Close"
+        "close": "Close",
+        "limit": {
+          "title": "Trial limit of {kind} keys",
+          "lead": "A trial may issue up to 20 extra Basic and 20 Unlim keys. A paid PRO has no such limit."
+        }
+      },
+      "revoke": {
+        "menu": "Switch the key off",
+        "title": "Switch the PRO key off?",
+        "confirm": "Switch off",
+        "text": "The key stops working for its holder for good - it cannot be switched back on; issue a new one if needed.",
+        "note": "Billing for this key stops today; the days it has lived stay on the invoice.",
+        "status": "switching off",
+        "queued": "The key is being switched off, it leaves the list in a few seconds",
+        "failed": "Could not switch the key off. Try again later or write to support."
       }
     }
   }

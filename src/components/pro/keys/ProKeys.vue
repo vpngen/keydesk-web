@@ -170,6 +170,10 @@ const issueOutcome = (answer) => {
         : t('pro.network.issue.rateLimited')};
     }
     case 'cap_reached':
+      // В триале узел называет лимит вида: отдельное окно-предупреждение, не ошибка.
+      if (answer.max) {
+        return {text: t('pro.network.issue.capTrial', {max: answer.max, kind: t(`pro.network.kind.${answer.kind || 'basic'}`)}), limit: true};
+      }
       return {text: t('pro.network.issue.cap')};
     case 'issuer_off':
     case 'ministry_unreachable':
@@ -296,11 +300,11 @@ const openConfirm = (key, kind) => {
 const showDialogKind = ref(false);
 const kindTiers = ref(['free', 'basic', 'unlim']);
 
-// В триале лишних PRO-ключей нет (только три включённых), виды PRO в выборе
-// не показываем; решение про триал открыто (PRO_STATE_TRIAL.md 8.13).
+// Все три вида и в триале: дополнительные PRO-ключи в триале бесплатны, в
+// пределах лимита на вид (решение 39); лимит узел и министерство считают сами.
 const openCreate = () => {
   openMenuId.value = null;
-  kindTiers.value = proState.value === 'trial' ? ['free'] : ['free', 'basic', 'unlim'];
+  kindTiers.value = ['free', 'basic', 'unlim'];
   showDialogKind.value = true;
 };
 
@@ -396,7 +400,7 @@ const chooseNetwork = async (kind) => {
     return;
   }
   if (!outcome.ok) {
-    networkIssue.value = {kind, state: 'error', text: outcome.text};
+    networkIssue.value = {kind, state: outcome.limit ? 'limit' : 'error', text: outcome.text};
     return;
   }
   networkIssue.value = {kind, state: 'working', sent: true};
@@ -499,6 +503,17 @@ const saveSold = async (sum) => {
 };
 
 const confirmAction = async () => {
+  if (confirmKind.value === 'partner_off') {
+    // PRO-ключ сети: выключение у партнёра через министерство (решение 39)
+    try {
+      const answer = await proKeysStore.revokeNetworkKey(dialogKey.value.goodId);
+      toastStore.show(answer?.code >= 200 && answer?.code < 300 ? t('pro.network.revoke.queued') : t('pro.network.revoke.failed'));
+    } catch (e) {
+      toastStore.show(t('pro.network.revoke.failed'));
+    }
+    showDialogConfirm.value = false;
+    return;
+  }
   if (confirmKind.value === 'del') {
     await proKeysStore.removeKey(dialogKey.value.id);
     toastStore.show(t('pro.toasts.deleted'));
