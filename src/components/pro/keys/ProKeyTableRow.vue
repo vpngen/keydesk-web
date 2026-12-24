@@ -14,8 +14,10 @@
     </div>
     <div class="pro-key-table__cell pro-key-table__cell--name">
       <div class="pro-key-table__name-block">
+        <!-- VIP-ключ партнёра: имя не правится, второй строкой - срок оплаты у партнёра. -->
+        <div v-if="partner && keyItem.vip" class="pro-key-table__name">{{ keyItem.defaultName }}</div>
         <button
-          v-if="partner"
+          v-else-if="partner"
           :title="hasName ? t('pro.menu.rename') : t('pro.menu.addName')"
           class="pro-key-table__name pro-key-table__name--button"
           type="button"
@@ -26,7 +28,8 @@
         <div v-else :class="{'pro-key-table__name--unnamed': !hasName, 'pro-key-table__name--dead': isDead}" :title="displayName" class="pro-key-table__name">
           {{ displayName }}
         </div>
-        <div v-if="partner && hasName" class="pro-key-table__user">{{ keyItem.defaultName }}</div>
+        <div v-if="partner && keyItem.vip" class="pro-key-table__user">{{ t('pro.network.fields.until') }} {{ untilText }}</div>
+        <div v-else-if="partner && hasName" class="pro-key-table__user">{{ keyItem.defaultName }}</div>
         <div v-else-if="keyItem.user" :title="keyItem.user" class="pro-key-table__user">{{ keyItem.user }}</div>
       </div>
       <button v-if="hasNote && !partner" :aria-label="t('pro.menu.comment')" :title="t('pro.card.hasNote')" class="pro-key-table__note-icon" type="button" @click.stop="emit('open-note', keyItem)">
@@ -53,7 +56,10 @@
     <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--faded">{{ partner ? '—' : lastLabel }}</div>
     <div class="pro-key-table__cell pro-key-table__cell--mono pro-key-table__cell--right">{{ partner ? '—' : gbText }}</div>
     <div class="pro-key-table__cell pro-key-table__cell--right">
+      <!-- VIP-ключ партнёра: цены продажи у нас нет, за него платят партнёру. -->
+      <span v-if="partner && keyItem.vip" class="pro-key-table__sold pro-key-table__sold--muted">—</span>
       <button
+        v-else
         :class="{'pro-key-table__sold--muted': !keyItem.sold}"
         class="pro-key-table__sold"
         type="button"
@@ -73,7 +79,7 @@
         ⧉
       </button>
       <button
-        v-if="!(partner && keyItem.revoking)"
+        v-if="!(partner && (keyItem.revoking || keyItem.vip))"
         ref="gearRef"
         :aria-label="t('pro.card.actions')"
         :title="t('pro.card.actions')"
@@ -87,7 +93,7 @@
       <!-- Меню позиционируется от шестерёнки (телепорт в #app): его не режет
            прокрутка таблицы, при нехватке места снизу раскрывается вверх. -->
       <ProKeyMenu
-        v-if="menuOpen && !(partner && keyItem.revoking)"
+        v-if="menuOpen && !(partner && (keyItem.revoking || keyItem.vip))"
         :anchor="gearRef"
         :has-name="hasName"
         :has-note="hasNote"
@@ -122,6 +128,7 @@ import ProKeyProtoSwitcher from '@/components/pro/keys/ProKeyProtoSwitcher.vue';
 import ProKeyMenu from '@/components/pro/keys/ProKeyMenu.vue';
 import {useProKeyView} from '@/composables/useProKeyView';
 import {useProCopyLabel} from '@/composables/useProCopyLabel';
+import {formatDate} from '@/utils/proFormat';
 
 const props = defineProps({
   keyItem: {
@@ -130,7 +137,8 @@ const props = defineProps({
   },
   menuOpen: {type: Boolean},
   expanded: {type: Boolean},
-  // PRO-ключ партнёрской сети (utils/proNetworkKeys): без меню, цены и визитов.
+  // PRO-ключ партнёрской сети (utils/proNetworkKeys): без меню, цены и визитов;
+  // keyItem.vip - VIP-ключ самого партнёра, только чтение.
   partner: {type: Boolean, default: false},
 });
 
@@ -147,6 +155,9 @@ const {
 } = useProKeyView(toRef(props, 'keyItem'));
 
 const gearRef = ref(null);
+
+// VIP-ключ партнёра: срок, до которого он оплачен у партнёра.
+const untilText = computed(() => (props.keyItem.expiresAt ? formatDate(new Date(props.keyItem.expiresAt)) : '—'));
 
 // Подпись копирования - по выбранным протоколу и формату (PRO 09).
 const {label: copyLabel} = useProCopyLabel(toRef(props, 'keyItem'));

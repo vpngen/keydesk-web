@@ -26,6 +26,10 @@ export function networkKeyCard(key, index, t) {
     kind: key.kind,
     expiresAt: key.expiresAt,
     partner: true,
+    // vip - ключ самого партнёра (из VIP-подписки или купленный VIP-ключ):
+    // бригадир платит за него партнёру, в наш счёт и лимиты он не входит,
+    // поэтому только чтение: без имени, цены, меню и выключения.
+    vip: key.kind === 'vip',
     // revoking - бригадир выключил ключ из ключницы, министерство отзывает
     // его у партнёра; через несколько секунд ключ уйдёт из списка.
     revoking: Boolean(key.revokeRequestedAt),

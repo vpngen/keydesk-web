@@ -1287,14 +1287,17 @@
       "copy": "Copy key link",
       "kind": {
         "basic": "PRO Basic",
-        "unlim": "PRO Unlim"
+        "unlim": "PRO Unlim",
+        "vip": "VIP"
       },
       "plan": {
         "basic": "regular speed",
-        "unlim": "no limits"
+        "unlim": "no limits",
+        "vip": "VIP key, paid separately"
       },
       "fields": {
-        "plan": "Plan"
+        "plan": "Plan",
+        "until": "Valid until"
       },
       "card": "{kind} {n}",
       "choose": {

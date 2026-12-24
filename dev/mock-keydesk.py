@@ -112,6 +112,9 @@ def network_keys():
          "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey3"},
         {"id": "mock-network-4", "kind": "unlim", "product_id": "fb920f9a-c967-42dd-a452-7d7f568b4eea", "expires_at": _iso(NOW + timedelta(days=20)),
          "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mocknetworkkey4"},
+        # the partner's own key of the VIP subscription (kind vip): listed read-only, outside caps and the invoice
+        {"id": "mock-network-vip-1", "kind": "vip", "product_id": "fafe1be0-79c8-4c1c-8351-a4c3947e5e50", "expires_at": _iso(NOW + timedelta(days=12)),
+         "content": "https://s3.amazonaws.com/storage-current/g19n.html?search=mockvipkey1"},
     ]
     now = datetime.now(timezone.utc)
     # ready_at is bookkeeping only: never in the answer (datetime is not JSON)
@@ -129,7 +132,7 @@ def network_keys_for_invoice():
     """The listed keys plus the switched-off ones the partner already dropped
     (keydesk/proinvoice.go takes those from the node's meta): each with its
     switch-off time, so the estimate bills them up to that day."""
-    keys = network_keys()
+    keys = [k for k in network_keys() if k["kind"] != "vip"]  # the partner's VIP keys are not billed here
     listed = {k["id"] for k in keys}
     for kid, rev in NETWORK_REVOKED.items():
         if kid not in listed:
@@ -323,6 +326,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(200, u)
             return self._json(404, {"message": "mock: no such user"})
         if len(parts) == 3 and parts[0] == "pro" and parts[1] == "network-keys":
+            if any(k["id"] == parts[2] and k["kind"] == "vip" for k in network_keys()):
+                return self._json(409, {"message": "a VIP key is the partner's, it cannot be annotated here"})
             body = self._body()
             cur = NETWORK_LABELS.setdefault(parts[2], {})
             if "label" in body:
@@ -394,6 +399,8 @@ class Handler(BaseHTTPRequestHandler):
             key = next((k for k in network_keys() if k["id"] == parts[2]), None)
             if key is None:
                 return self._json(404, {"status": "not_found", "message": "no such key of this brigade"})
+            if key["kind"] == "vip":
+                return self._json(409, {"code": 409, "status": "vip_key", "kind": "vip", "message": "a VIP key is the partner's, it is not switched off from the keydesk"})
             NETWORK_REVOKED.setdefault(parts[2], {"at": datetime.now(timezone.utc), "key": {f: v for f, v in key.items() if f not in ("label", "sold_for_cents", "revoke_requested_at")}})
             return self._json(202, {"code": 202, "status": "queued", "kind": key["kind"], "message": "switch-off queued for the ministry"})
         return self._json(404, {"message": f"mock: no route for DELETE {path}"})

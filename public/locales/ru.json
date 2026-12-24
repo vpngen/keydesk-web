@@ -1287,14 +1287,17 @@
       "copy": "Скопировать ссылку на ключ",
       "kind": {
         "basic": "PRO Basic",
-        "unlim": "PRO Unlim"
+        "unlim": "PRO Unlim",
+        "vip": "VIP"
       },
       "plan": {
         "basic": "обычная скорость",
-        "unlim": "без лимитов"
+        "unlim": "без лимитов",
+        "vip": "Ключ из VIP, оплачивается отдельно"
       },
       "fields": {
-        "plan": "Тариф"
+        "plan": "Тариф",
+        "until": "Действует до"
       },
       "card": "{kind} {n}",
       "choose": {

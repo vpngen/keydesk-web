@@ -420,7 +420,8 @@ export async function fetchProNetworkKeys() {
   const keys = Array.isArray(r.data?.keys) ? r.data.keys : [];
   return keys.map((k) => ({
     id: k.id,
-    kind: k.kind === 'unlim' ? 'unlim' : 'basic',
+    // vip - the partner's own key (the VIP subscription's or a bought VIP key): read-only in the list
+    kind: k.kind === 'unlim' || k.kind === 'vip' ? k.kind : 'basic',
     label: k.label || '',
     sold: (k.sold_for_cents || 0) / 100,
     productId: k.product_id || '',

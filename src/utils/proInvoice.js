@@ -45,8 +45,10 @@ const parseDate = (v) => {
  * восстанавливается как «срок минус месяц», ключи без срока считаются самыми
  * старыми. Null, если PRO не активен.
  */
-export function estimateProInvoice({state, until, since, keys = [], prices = DEFAULT_PRO_PRICES, now = new Date()}) {
+export function estimateProInvoice({state, until, since, keys: allKeys = [], prices = DEFAULT_PRO_PRICES, now = new Date()}) {
   if (state !== 'trial' && state !== 'paid') return null;
+  // VIP-ключи партнёра (kind vip) подписка не оплачивает: ни слота, ни строки (как keydesk/proinvoice.go).
+  const keys = allKeys.filter((k) => k.kind !== 'vip');
 
   const sinceDate = parseDate(since);
   let to = parseDate(until);
