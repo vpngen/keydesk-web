@@ -170,9 +170,11 @@ const issueOutcome = (answer) => {
         : t('pro.network.issue.rateLimited')};
     }
     case 'cap_reached':
-      // В триале узел называет лимит вида: отдельное окно-предупреждение, не ошибка.
+      // Узел называет предел вида (в триале - дополнительные ключи, с оплатой - все ключи вида):
+      // отдельное окно-предупреждение, не ошибка.
       if (answer.max) {
-        return {text: t('pro.network.issue.capTrial', {max: answer.max, kind: t(`pro.network.kind.${answer.kind || 'basic'}`)}), limit: true};
+        const key = proState.value === 'trial' ? 'pro.network.issue.capTrial' : 'pro.network.issue.capPaid';
+        return {text: t(key, {max: answer.max, kind: t(`pro.network.kind.${answer.kind || 'basic'}`)}), limit: true};
       }
       return {text: t('pro.network.issue.cap')};
     case 'issuer_off':

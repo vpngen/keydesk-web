@@ -1327,7 +1327,8 @@
         "cap": "This brigade has reached its key limit.",
         "fallback": "The node could not reach the ministry, continuing in the bot.",
         "failed": "Couldn't issue the key. Try later or write to support.",
-        "capTrial": "A trial may issue up to {max} extra {kind} keys. This limit is reached. Once PRO is paid, keys can be issued further."
+        "capTrial": "A trial may issue up to {max} extra {kind} keys. This limit is reached. Once PRO is paid, keys can be issued further.",
+        "capPaid": "A paid PRO brigade may hold up to {max} {kind} keys. This limit is reached. Need special terms? Write to support."
       },
       "progress": {
         "working": {
