@@ -25,7 +25,8 @@
 
     <ProHelpGuides v-if="activeTab === 'guides'"/>
     <ProHelpFaq v-else-if="activeTab === 'faq'"/>
-    <ProHelpSupport v-else/>
+    <ProHelpCommunity v-else-if="activeTab === 'community'"/>
+    <ProHelpSupport v-else @community="activeTab = 'community'"/>
   </div>
 </template>
 
@@ -33,11 +34,14 @@
 import {ref} from 'vue';
 import {RouterLink, useRoute} from 'vue-router';
 import {useI18n} from 'vue-i18n';
+import ProHelpCommunity from '@/components/pro/help/ProHelpCommunity.vue';
 import ProHelpGuides from '@/components/pro/help/ProHelpGuides.vue';
 import ProHelpFaq from '@/components/pro/help/ProHelpFaq.vue';
 import ProHelpSupport from '@/components/pro/help/ProHelpSupport.vue';
 
-const TABS = ['guides', 'faq', 'support'];
+// «Сообщество» - четвёртая вкладка после «Поддержки» (Yusup, 2026-12-25):
+// картинка и текст Ивана про чат кабанчиков в SimpleX, ProHelpCommunity.
+const TABS = ['guides', 'faq', 'support', 'community'];
 
 const {t} = useI18n();
 const route = useRoute();

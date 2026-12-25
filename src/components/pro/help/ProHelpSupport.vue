@@ -25,6 +25,9 @@
           <div class="pro-help__support-tip-text">{{ t(`pro.help.support.tip${n}`) }}</div>
         </div>
         <div class="pro-help__support-warning">{{ t('pro.help.support.warning') }}</div>
+        <button class="pro-help__support-community" type="button" @click="emit('community')">
+          {{ t('pro.help.support.community') }}
+        </button>
       </div>
     </div>
   </div>
@@ -34,6 +37,9 @@
 import {computed} from 'vue';
 import {useI18n} from 'vue-i18n';
 import {SUPPORT_BOT_URL} from '@/assets/constants/proConstants';
+
+// community: the line at the bottom opens the «Сообщество» tab of the help page.
+const emit = defineEmits(['community']);
 
 const SUPPORT_BOT = '@vpngen_support';
 const SUPPORT_MAIL = 'vpngenerator@vpn.support';

@@ -412,3 +412,160 @@
 		text-decoration-style: solid;
 	}
 }
+
+// Ссылка на сообщество в карточке «Прежде чем писать» - одной строкой, без кнопки.
+.pro-help__support-community {
+	align-self: flex-start;
+	border: 0;
+	border-bottom: 1px solid v.$pro-color-blue;
+	padding: 0;
+	font: 700 11px/1 v.$pro-font-narrow;
+	letter-spacing: 0.14em;
+	text-decoration: none;
+	text-transform: uppercase;
+	color: v.$pro-color-blue;
+	background: none;
+	cursor: pointer;
+
+	&:hover {
+		opacity: 0.7;
+	}
+}
+
+// Вкладка «Сообщество» («чат кабанчиков»): рисунок без фона
+// лежит прямо на бумаге, под ним карточка с шагами и ссылкой в SimpleX.
+// Карточка «Сообщество» на всю ширину; внутри текст слева, рисунок справа
+// (Yusup, 2026-12-25); на узком экране рисунок уходит под текст.
+.pro-community {
+	&__card {
+		border: 1px solid v.$pro-color-ink;
+		box-shadow: 5px 5px 0 rgba(33, 30, 25, 0.14);
+		background: v.$pro-color-card;
+	}
+
+	&__head {
+		border-bottom: 1px solid v.$pro-color-ink;
+		padding: 12px 18px;
+		font: 700 12px/1 v.$pro-font-narrow;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		background: v.$pro-color-shade;
+	}
+
+	&__body {
+		display: grid;
+		align-items: start;
+		grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
+		padding: 20px 18px;
+		gap: 16px 28px;
+
+		@media (max-width: 900px) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	// the picture takes the right column over every text row
+	// the picture takes the right column over every text row, centred on it
+	&__art {
+		display: flex;
+		align-self: center;
+		justify-content: center;
+		grid-column: 2;
+		grid-row: 1 / span 6;
+
+		@media (max-width: 900px) {
+			order: 10;
+			grid-column: 1;
+			grid-row: auto;
+		}
+	}
+
+	&__image {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	&__title {
+		margin: 0;
+		font: 700 22px/1.1 v.$pro-font-narrow;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: v.$pro-color-ink;
+	}
+
+	&__lead {
+		font: 400 15px/1.6 v.$pro-font-sans;
+		color: v.$pro-color-ink-soft;
+	}
+
+	&__steps {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	&__step {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+	}
+
+	&__step-num {
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		margin-top: 1px;
+		border: 1px solid v.$pro-color-ink;
+		width: 19px;
+		height: 19px;
+		font: 700 10px/1 v.$pro-font-mono;
+		background: v.$pro-color-raised;
+	}
+
+	&__step-text {
+		font: 400 14px/1.5 v.$pro-font-sans;
+		color: v.$pro-color-ink-soft;
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 14px 22px;
+	}
+
+	&__cta {
+		@include pro.pro-control-reset;
+		@include pro.pro-cta(v.$pro-color-red);
+
+		padding: 13px 22px;
+		box-sizing: border-box;
+		text-decoration: none;
+	}
+
+	&__secondary {
+		border-bottom: 1px solid v.$pro-color-blue;
+		font: 700 11px/1 v.$pro-font-narrow;
+		letter-spacing: 0.14em;
+		text-decoration: none;
+		text-transform: uppercase;
+		color: v.$pro-color-blue;
+
+		&:hover {
+			opacity: 0.7;
+		}
+	}
+
+	&__private {
+		border: 1px dashed v.$pro-color-muted;
+		padding: 11px 14px;
+		font: 400 13px/1.5 v.$pro-font-sans;
+		color: v.$pro-color-faded;
+	}
+
+	@media (max-width: 900px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

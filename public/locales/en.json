@@ -632,9 +632,9 @@
         "title": "Preliminary estimate",
         "stamp": "preliminary",
         "next": "Invoice {date}",
-        "period": "for {from} - {to}",
+        "period": "keys beyond the plan for {from} - {to}",
         "subscriptionFirst": "PRO subscription · first month",
-        "subscriptionMonth": "PRO subscription · month",
+        "subscriptionMonth": "PRO subscription · next month",
         "fullMonth": "full month",
         "days": "{days} of {total} days",
         "daysSoFar": "{days} days so far",
@@ -642,7 +642,7 @@
         "keysUnknown": "The PRO key list is unavailable right now; only the subscription is counted.",
         "total": "Total",
         "accrued": "Extra keys accrued to date",
-        "note": "The subscription is charged in full on the invoice date; keys beyond the included ones are charged for the days they worked: the issue day counts, a day costs the monthly price divided by the days of the month. This is an estimate; the invoice and the payment link arrive in the bot.",
+        "note": "The subscription for the next month is charged in full on the invoice date; keys beyond the included ones are charged for the days they worked in the month that ended: the issue day counts, a day costs the monthly price divided by the days of the month. This is an estimate; the invoice and the payment link arrive in the bot.",
         "freeInTrial": "free in the trial",
         "endedOn": "switched off {date}"
       },
@@ -794,7 +794,8 @@
       "tabs": {
         "guides": "Guides",
         "faq": "FAQ",
-        "support": "Support"
+        "support": "Support",
+        "community": "Community"
       },
       "guidesIntro": "Copy the needed format from the key card and send it to the person together with the guide for their device and app.",
       "filterDevices": "Pick by device",
@@ -916,7 +917,21 @@
         "beforeTitle": "Before writing",
         "tip1": "Check the key is switched on and its term hasn't expired - switched-off keys don't work.",
         "tip2": "Attach the key's system name from the card (e.g. 095 Беспробудный Маршалл) - we'll sort it out faster.",
-        "warning": "Don't forward keys to third parties and don't post them in public chats - the key would have to be reissued."
+        "warning": "Don't forward keys to third parties and don't post them in public chats - the key would have to be reissued.",
+        "community": "A question for peers rather than support? Drop by the boars' chat →"
+      },
+      "community": {
+        "eyebrow": "Community",
+        "alt": "Boars at the table: crew analytics, the guide, Basic and Unlim keys and the Generator Card",
+        "title": "Join the boars' chat!",
+        "lead": "Ask for advice, or show off a little.",
+        "s1": "Install the {app} messenger. It is anonymous: the account needs none of your data and lives only on your device.",
+        "s2": "Pick a fun account name.",
+        "s3": "Open {link} and talk to your peers.",
+        "s3link": "the chat link",
+        "cta": "Open the chat",
+        "download": "Get SimpleX Chat",
+        "private": "And please don't forward the chat link to anyone, it's just for you ;)"
       },
       "noGuidesFor": "No guide for this choice. For “{choice}” there is:",
       "noGuidesSupport": "No matching guide yet - write to support and we'll help.",
@@ -978,7 +993,6 @@
         "creating": "Creating a {tier} key…",
         "doneTitleFree": "The Free key is issued and already works",
         "doneTitlePaid": "The {tier} key is issued and already works",
-        "submitFree": "Create key",
         "creatingFree": "Creating the key…",
         "confirmTitle": "Final check",
         "confirmLead": "We're about to charge {price} for {tier} and create the key.",
@@ -1002,8 +1016,6 @@
         "freeReadyLead": "Share it with a user or connect your own device. The queue for free internet just got one person shorter.",
         "invoiceNote": "Paid keys are now billed by the {date} invoice - nothing is charged right away.",
         "submitInvoiced": "Create key",
-        "startLead": "Let's create a new key. It is perpetual and costs nothing: the PRO subscription is paid separately, once a month, in the bot.",
-        "startQuestion": "You add the name and a comment in the next step.",
         "soldHintReady": "Sold the key? Set the price via the gear on its card and it counts as paid in analytics."
       },
       "upgrade": {

@@ -1,17 +1,16 @@
 <template>
   <ProDialog
     :has-cancel="false"
+    :hide-footer="phase === 'creating'"
     :primary-disabled="primaryDisabled"
     :primary-label="primaryLabel"
     :title="t('pro.dialogs.create.title')"
     @close="emit('close')"
     @primary="onPrimary"
   >
-    <!-- 1 · создаём ключ -->
-    <div v-if="phase === 'start'" class="pro-dialog__body">
-      <div class="pro-dialog__lead">{{ t('pro.dialogs.create.startLead') }}</div>
-      <div class="pro-dialog__question">{{ t('pro.dialogs.create.startQuestion') }}</div>
-      <div v-if="busy" class="pro-dialog__foot-note">{{ t('pro.dialogs.create.creatingFree') }}</div>
+    <!-- 1 · ключ создаётся сразу, без подтверждения: вид уже выбран в «Какой ключ выдаём?» -->
+    <div v-if="phase === 'creating'" class="pro-dialog__body">
+      <div class="pro-dialog__lead">{{ t('pro.dialogs.create.creatingFree') }}</div>
     </div>
 
     <!-- 2 · ключ готов: название и комментарий -->
@@ -55,7 +54,7 @@
 </template>
 
 <script setup>
-import {computed, ref} from 'vue';
+import {computed, onMounted, ref} from 'vue';
 import {useI18n} from 'vue-i18n';
 import ProDialog from '@/components/pro/dialogs/ProDialog.vue';
 import {useProKeysStore} from '@/store/proKeys';
@@ -68,9 +67,11 @@ const {t} = useI18n();
 const proKeysStore = useProKeysStore();
 const toastStore = useProToastStore();
 
-// start → name → ready. Оплаты на этом пути нет: подписка PRO постоплатная,
-// а платным ключ делает сумма продажи в меню карточки.
-const phase = ref('start');
+// creating → name → ready. Free-ключ узла создаётся в момент открытия окна: вид
+// уже выбран в «Какой ключ выдаём?», второе подтверждение было лишним (Yusup,
+// 2026-12-25). Оплаты на этом пути нет: Free-ключ ничего не стоит, а платным его
+// делает сумма продажи в меню карточки.
+const phase = ref('creating');
 const busy = ref(false);
 const createdKey = ref(null);
 const name = ref('');
@@ -78,7 +79,6 @@ const note = ref('');
 const savedName = ref('');
 
 const primaryLabel = computed(() => {
-  if (phase.value === 'start') return t('pro.dialogs.create.submitFree');
   if (phase.value === 'name') return t('pro.dialogs.create.saveName');
   return t('pro.dialogs.create.gotoKey');
 });
@@ -94,10 +94,13 @@ const create = async () => {
   } catch (error) {
     console.error(error);
     toastStore.show(t('pro.toasts.createFailed'));
+    emit('close');
   } finally {
     busy.value = false;
   }
 };
+
+onMounted(create);
 
 const save = async () => {
   busy.value = true;
@@ -115,10 +118,6 @@ const save = async () => {
 
 const onPrimary = () => {
   if (busy.value) return;
-  if (phase.value === 'start') {
-    create();
-    return;
-  }
   if (phase.value === 'name') {
     save();
     return;

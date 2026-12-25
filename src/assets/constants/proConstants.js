@@ -44,3 +44,9 @@ export const GENERATOR_BOT_URL = 'https://t.me/vpngeneratorbot';
 
 // Виды PRO-ключей партнёра, как их отдаёт узел (GET /pro/network-keys).
 export const NETWORK_KEY_KINDS = ['basic', 'unlim'];
+
+// Сообщество PRO-бригадиров в SimpleX - «чат кабанчиков» (Иван Дроботов, 25.12.2026),
+// блок на странице справки. Ссылка группы переписана со скриншота: СВЕРИТЬ с
+// оригиналом перед релизом (0/O, l/I). Ссылка только для PRO-бригадиров.
+export const COMMUNITY_CHAT_URL = 'https://smp11.simplex.im/g#puXs_nEXyn0AbMmmBNRR2LyrTMjF_EXaxG1FE4probM';
+export const SIMPLEX_APP_URL = 'https://simplex.chat/';
