@@ -48,5 +48,5 @@ export const NETWORK_KEY_KINDS = ['basic', 'unlim'];
 // Сообщество PRO-бригадиров в SimpleX - «чат кабанчиков» (Иван Дроботов, 25.12.2026),
 // блок на странице справки. Ссылка группы переписана со скриншота: СВЕРИТЬ с
 // оригиналом перед релизом (0/O, l/I). Ссылка только для PRO-бригадиров.
-export const COMMUNITY_CHAT_URL = 'https://smp11.simplex.im/g#puXs_nEXyn0AbMmmBNRR2LyrTMjF_EXaxG1FE4probM';
+export const COMMUNITY_CHAT_URL = 'https://smp19.simplex.im/g#Zc4A_cFRRHUp-tfWpm8_RGY6C_6rUQ45P2bVTJhANCQ';
 export const SIMPLEX_APP_URL = 'https://simplex.chat/';
