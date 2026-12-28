@@ -66,13 +66,18 @@ function applyThemeLocale(name, i18n) {
  * "ru" или отсутствие claim'а - обычный вид; известная страна (сейчас "kg")
  * включает свою тему и имеет приоритет над VIP- и PRO-оформлением, остальные
  * бригады не меняются никак.
+ *
+ * Страновая тема - это VIP-ключница в другом оформлении (Юсуп, 28.12.2026):
+ * бесплатная бригада с country=kg выглядит как обычная бесплатная, тема
+ * включается только вместе с VIP. Поэтому country можно выставлять бригаде
+ * при создании, а вид переключится в момент vipon.
  */
 export function useTheme() {
   const profileStore = useProfileStore();
-  const {country} = storeToRefs(profileStore);
+  const {country, isVIP} = storeToRefs(profileStore);
   const i18n = useI18n({useScope: 'global'});
 
-  const themeName = computed(() => themeForCountry(country.value));
+  const themeName = computed(() => (isVIP.value === true ? themeForCountry(country.value) : ''));
   const themeConfig = computed(() => (themeName.value ? COUNTRY_THEMES[themeName.value] : null));
   const isThemed = computed(() => Boolean(themeName.value));
   const isThemeTextReady = computed(() => isThemed.value && themeMessagesReady.value === themeName.value);
