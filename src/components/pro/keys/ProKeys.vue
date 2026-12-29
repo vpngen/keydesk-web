@@ -516,12 +516,19 @@ const confirmAction = async () => {
     showDialogConfirm.value = false;
     return;
   }
-  if (confirmKind.value === 'del') {
-    await proKeysStore.removeKey(dialogKey.value.id);
-    toastStore.show(t('pro.toasts.deleted'));
-  } else {
-    await proKeysStore.setKeyOff(dialogKey.value.id, true);
-    toastStore.show(t('pro.toasts.deactivated'));
+  // A node error (403 on delete, a wg peer that would not go) must not leave a silent open dialog:
+  // say so, keep the key in the list, close the dialog (12-29, two brigadiers: «удалить ключ, и ничего»).
+  try {
+    if (confirmKind.value === 'del') {
+      await proKeysStore.removeKey(dialogKey.value.id);
+      toastStore.show(t('pro.toasts.deleted'));
+    } else {
+      await proKeysStore.setKeyOff(dialogKey.value.id, true);
+      toastStore.show(t('pro.toasts.deactivated'));
+    }
+  } catch (e) {
+    const status = e?.response?.status;
+    toastStore.show(t(confirmKind.value === 'del' ? 'pro.toasts.deleteFailed' : 'pro.toasts.deactivateFailed', {status: status ? ` (${status})` : ''}));
   }
   showDialogConfirm.value = false;
 };
